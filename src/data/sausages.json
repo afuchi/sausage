@@ -7618,5 +7618,17 @@
     "episodeType": "Standard",
     "episodeLength": "05:41",
     "id": 635
+  },
+  {
+    "type": "Chinese Chicken Salad Sausage",
+    "rating": "N/A",
+    "dibl": "N/A",
+    "dibu": 0,
+    "song": "Unknown",
+    "episode": "Chinese Chicken Salad Sausage",
+    "episodeID": "NT-xJYDB_ZU",
+    "episodeType": "Standard",
+    "episodeLength": "05:49",
+    "id": 636
   }
 ]
