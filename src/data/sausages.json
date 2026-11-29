@@ -7630,5 +7630,17 @@
     "episodeType": "Standard",
     "episodeLength": "05:49",
     "id": 636
+  },
+  {
+    "type": "Deep Fried Sausage",
+    "rating": "N/A",
+    "dibl": "N/A",
+    "dibu": 0,
+    "song": "Unknown",
+    "episode": "Deep Fried Sausage",
+    "episodeID": "5ERBf4u6ryU",
+    "episodeType": "Standard",
+    "episodeLength": "01:19",
+    "id": 637
   }
 ]
