@@ -134,6 +134,6 @@ export default function TreeCanvas({ idx, allocated, focusSkill, onNodeClick }: 
     draw.current();
   }, [idx, focusSkill]);
 
-  return <canvas ref={ref} className="tree" role="img" aria-label="Passive tree. Drag to pan, scroll or pinch to zoom." />;
+  return <canvas ref={ref} className="tree" role="img" aria-label="Passive tree. Click nodes to allocate, drag to pan, scroll or pinch to zoom." />;
 }
 type TreeNodeLike = TreeIndex["data"]["nodes"][string];
