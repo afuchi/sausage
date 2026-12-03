@@ -131,6 +131,27 @@ export default function App() {
     persistSavedBuilds(savedBuilds.filter((entry) => entry.id !== id));
     if (activeSavedId === id) setActiveSavedId(null);
   };
+  const exportSavedBuilds = () => {
+    const blob = new Blob([JSON.stringify({ version: 1, builds: savedBuilds }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    Object.assign(document.createElement("a"), { href: url, download: "exile-companion-builds.json" }).click();
+    URL.revokeObjectURL(url);
+    setSaveMessage("Build library exported.");
+  };
+  const importSavedBuilds = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const rawBuilds = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && "builds" in parsed ? (parsed as { builds: unknown }).builds : null;
+      if (!Array.isArray(rawBuilds)) throw new Error("This file is not an Exile Companion build-library backup.");
+      const valid = rawBuilds.filter((entry): entry is SavedBuild => !!entry && typeof entry.id === "string" && typeof entry.updatedAt === "string" && validateBuild(entry.build).length === 0);
+      if (valid.length === 0 && rawBuilds.length > 0) throw new Error("No valid saved builds were found in this file.");
+      const merged = new Map(savedBuilds.map((entry) => [entry.id, entry]));
+      for (const entry of valid) merged.set(entry.id, entry);
+      persistSavedBuilds([...merged.values()]);
+      setSaveMessage(`Imported ${valid.length} saved build${valid.length === 1 ? "" : "s"}.`);
+    } catch (error) { setSaveMessage(error instanceof Error ? error.message : "Could not read this build-library file."); }
+  };
   const persistCodex = (next: CodexEntry[]) => {
     setCodexEntries(next);
     try { localStorage.setItem("exile-companion-codex-v1", JSON.stringify(next)); setCodexMessage("Entry saved on this device."); }
@@ -325,11 +346,12 @@ export default function App() {
             </article>
           </section>
 
-          <div className="section-heading next-heading">
+          <div className="section-heading next-heading saved-library-heading">
             <div><div className="eyebrow">YOUR WORKSPACE</div><h2>Saved builds</h2></div>
-            <span className="section-note">STORED ON THIS DEVICE</span>
+            <div className="saved-library-actions"><span className="section-note">STORED ON THIS DEVICE</span><button className="btn" disabled={!savedBuilds.length} onClick={exportSavedBuilds}>Export library</button><label className="btn file">Import library<input type="file" accept=".json,application/json" hidden onChange={(e) => { importSavedBuilds(e.target.files?.[0]); e.currentTarget.value = ""; }} /></label></div>
           </div>
           <section className="saved-builds-panel">
+            {saveMessage && <p className="save-message saved-library-message" role="status">{saveMessage}</p>}
             {savedBuilds.length === 0 ? <div className="saved-empty"><p>No saved builds yet.</p><span>Build plans are kept in this browser. Save one from the workshop and it will be waiting here next time.</span><button className="inline-link" onClick={() => setView("workshop")}>Create your first build →</button></div>
               : <div className="saved-build-list">{savedBuilds.map((entry) => <article className="saved-build-row" key={entry.id}>
                 <div className="saved-build-info"><strong>{entry.build.name}</strong><span>{entry.build.ascendancy || "Unassigned class"} · {passiveIds(entry.build).length} passives · Updated {new Date(entry.updatedAt).toLocaleDateString()}</span></div>
