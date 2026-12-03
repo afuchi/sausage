@@ -215,14 +215,14 @@ export default function App() {
     const allocatedIds = new Set(summary.nodes.map((entry) => entry.id).filter((id): id is string => !!id));
     if (allocatedIds.has(node.id)) {
       if (node.classStartIndex?.includes(classId ?? -1)) { setTreeMsg("The class starting node cannot be removed."); return; }
-      const neighbours = [...node.out, ...node.in].map((key) => idx.data.nodes[key]?.id).filter((id): id is string => !!id && allocatedIds.has(id));
+      const neighbours = summary.nodes.filter((entry) => areTreeNodesConnected(node, entry));
       if (neighbours.length !== 1) { setTreeMsg("Only outer nodes can be removed. Work inward from the edge of the allocation."); return; }
       const nextSummary = { ...summary, nodes: summary.nodes.filter((entry) => entry.id !== node.id) };
       const nextPatch = { ...patch, passives: (patch.passives ?? []).filter((entry) => (typeof entry === "string" ? entry : entry.id) !== node.id) };
       applyTreeEdit(nextPatch, nextSummary);
       return;
     }
-    const connected = [...node.out, ...node.in].some((key) => { const neighbourId = idx.data.nodes[key]?.id; return !!neighbourId && allocatedIds.has(neighbourId); });
+    const connected = summary.nodes.some((entry) => areTreeNodesConnected(node, entry));
     if (!connected) { setTreeMsg("That node is not connected to your allocated passives."); return; }
     applyTreeEdit(
       { ...patch, passives: [...(patch.passives ?? []), node.id] },
