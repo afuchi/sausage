@@ -244,7 +244,7 @@ export default function App() {
               {me ? chars.length > 0 ? (
                 <div className="character-list">{chars.slice(0, 3).map((c) => <div className="character-row" key={c.id}><span className="character-level">{c.level}</span><span className="character-details"><strong>{c.name}</strong><small>{c.class}{c.league ? ` · ${c.league}` : ""}</small></span></div>)}</div>
               ) : <p className="muted-copy">No characters were returned by the connected account.</p>
-                : <><h3>Bring your characters along.</h3><p className="muted-copy">Connect your Path of Exile account to see character snapshots when API access is available.</p><a className="inline-link" href="/auth/login">Connect account →</a></>}
+                : <><h3>Bring your characters along.</h3><p className="muted-copy">{API_BASE_URL ? "Connect your Path of Exile account to see character snapshots when API access is available." : "Character sync needs a separately hosted API. Your local build tools work without it."}</p>{API_BASE_URL && <a className="inline-link" href={`${API_BASE_URL}/auth/login`}>Connect account →</a>}</>}
             </article>
             <article className="status-card">
               <div className="card-kicker">BUILD WORKSHOP</div>
