@@ -21,6 +21,8 @@ export default function App() {
   const [patch, setPatch] = useState<Pick<Build, "passives" | "ascendancy"> | null>(null);
   const [classId, setClassId] = useState<number | undefined>();
   const [outCode, setOutCode] = useState("");
+  const [nodeSearch, setNodeSearch] = useState("");
+  const [focusedSkill, setFocusedSkill] = useState<number | undefined>();
   const [savedBuilds, setSavedBuilds] = useState<SavedBuild[]>([]);
   const [activeSavedId, setActiveSavedId] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
@@ -43,6 +45,18 @@ export default function App() {
   }, []);
   const allocated = useMemo(() => new Set((summary?.nodes ?? []).map((n) => n.skill!).filter((h) => h !== undefined)), [summary]);
   const totals = useMemo(() => (summary ? summarizeStats(summary.nodes) : null), [summary]);
+  const nodeResults = useMemo(() => {
+    const q = nodeSearch.trim().toLocaleLowerCase();
+    if (!idx || q.length < 2) return [];
+    return Object.values(idx.data.nodes)
+      .filter((node) => node.skill !== undefined && node.name && `${node.name} ${(node.stats ?? []).join(" ")}`.toLocaleLowerCase().includes(q))
+      .sort((a, b) => {
+        const an = (a.name ?? "").toLocaleLowerCase(), bn = (b.name ?? "").toLocaleLowerCase();
+        return Number(!an.startsWith(q)) - Number(!bn.startsWith(q)) || an.localeCompare(bn);
+      })
+      .slice(0, 8);
+  }, [idx, nodeSearch]);
+  const focusedNode = focusedSkill === undefined ? undefined : idx?.byHash.get(focusedSkill);
 
   useEffect(() => {
     fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((p) => {
@@ -222,7 +236,20 @@ export default function App() {
               {treeLoad === "loading" && <p className="hint">Loading tree data…</p>}
               <input value={treeCode} placeholder="Paste a passive tree URL or code…" onChange={(e) => onTree(e.target.value)} />
               {treeMsg && <p className="errors">{treeMsg}</p>}
-              {idx && <TreeCanvas idx={idx} allocated={allocated} />}
+              {idx && <div className="node-finder">
+                <label htmlFor="node-search">Find a passive</label>
+                <input id="node-search" value={nodeSearch} onChange={(e) => setNodeSearch(e.target.value)} placeholder="Search node names or modifiers…" autoComplete="off" />
+                {nodeSearch.trim().length >= 2 && <div className="node-search-results">
+                  {nodeResults.length ? nodeResults.map((node) => <button className="node-result" key={node.skill} onClick={() => setFocusedSkill(node.skill)}>
+                    <strong>{node.name}</strong><span>{node.isKeystone ? "Keystone" : node.isNotable ? "Notable" : node.isJewelSocket ? "Jewel socket" : "Passive"}</span>
+                  </button>) : <p className="hint">No matching passives in this tree export.</p>}
+                </div>}
+                {focusedNode && <div className="node-detail"><div><strong>{focusedNode.name}</strong><span>{focusedNode.isKeystone ? "Keystone" : focusedNode.isNotable ? "Notable passive" : focusedNode.isJewelSocket ? "Jewel socket" : "Passive node"}</span></div>
+                  {(focusedNode.stats ?? []).length > 0 ? <ul>{focusedNode.stats!.map((stat, i) => <li key={`${i}-${stat}`}>{stat}</li>)}</ul> : <p className="hint">No stat description in the loaded tree data.</p>}
+                  <small>Node ID: {focusedNode.id ?? "Unavailable"} · Hash: {focusedSkill}</small>
+                </div>}
+              </div>}
+              {idx && <TreeCanvas idx={idx} allocated={allocated} focusSkill={focusedSkill} />}
               {summary && totals && patch && (
                 <>
                   <p className="hint">{summary.className}{summary.ascendancyName ? ` · ${summary.ascendancyName}` : ""} · {summary.nodes.length} nodes{summary.unknownHashes.length > 0 && ` · ${summary.unknownHashes.length} not in loaded tree (version mismatch?)`}</p>
