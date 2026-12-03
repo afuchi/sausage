@@ -84,6 +84,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feature-open:hover { color: #f0d79c; }
 
 .saved-builds-panel { border: 1px solid var(--line); background: linear-gradient(145deg, #1d1a17, #171513); }
+.saved-library-heading { align-items: center; }
+.saved-library-actions { display: flex; align-items: center; gap: 8px; }
+.saved-library-actions .btn { padding: 7px 9px; font-size: 9px; }
+.saved-library-actions label.btn.file { margin: 0; }
+.saved-library-message { padding: 0 20px 10px; }
 .saved-empty { padding: 22px; display: grid; justify-items: start; gap: 7px; }
 .saved-empty p { margin: 0; color: var(--ink); font: 500 17px Georgia,serif; }
 .saved-empty span { color: var(--muted); font-size: 11px; }
@@ -212,6 +217,9 @@ code { font-size: .9em; color: var(--gold-bright); }
   .codex-index-heading { align-items: flex-start; }
   .codex-tools { gap: 5px; }
   .codex-tools .panel-mark { display: none; }
+  .saved-library-heading { align-items: flex-start; flex-wrap: wrap; }
+  .saved-library-actions { gap: 6px; flex-wrap: wrap; }
+  .saved-library-actions .section-note { display: none; }
   .saved-build-row { align-items: flex-start; padding: 13px; }
   .saved-build-actions { gap: 10px; }
   .site-footer { flex-direction: column; gap: 6px; }
