@@ -72,6 +72,7 @@ export default function TreeCanvas({ idx, allocated, focusSkill, onNodeClick }: 
       v.x = px - (px - v.x) * f; v.y = py - (py - v.y) * f; v.scale = s; draw.current();
     };
     const down = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       c.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
       origins.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
@@ -107,11 +108,17 @@ export default function TreeCanvas({ idx, allocated, focusSkill, onNodeClick }: 
       moved.delete(e.pointerId);
       lastDist = 0;
     };
+    const cancel = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      origins.delete(e.pointerId);
+      moved.delete(e.pointerId);
+      lastDist = 0;
+    };
     const wheel = (e: WheelEvent) => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); };
     c.addEventListener("pointerdown", down); c.addEventListener("pointermove", move);
-    c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+    c.addEventListener("pointerup", up); c.addEventListener("pointercancel", cancel);
     c.addEventListener("wheel", wheel, { passive: false });
-    return () => { ro.disconnect(); c.removeEventListener("pointerdown", down); c.removeEventListener("pointermove", move); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up); c.removeEventListener("wheel", wheel); };
+    return () => { ro.disconnect(); c.removeEventListener("pointerdown", down); c.removeEventListener("pointermove", move); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", cancel); c.removeEventListener("wheel", wheel); };
   }, [idx]);
 
   useEffect(() => { draw.current(); }, [allocated, focusSkill]);
