@@ -51,7 +51,7 @@ The Build Planner loads `*.build` JSON files (docs, File Formats, Build Planner)
 
 ## Local workspace data
 
-Saved builds and Codex records are currently stored in the browser that created them. Codex records can be exported to and imported from a JSON backup. This is intentionally local-first for now; records do not sync across browsers or devices.
+Saved builds and Codex records are currently stored in the browser that created them. Both libraries can be exported to and imported from JSON backups, so they can be moved between browsers manually. This is intentionally local-first for now; records do not sync automatically across browsers or devices.
 
 ## Passive tree data
 
