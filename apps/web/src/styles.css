@@ -116,3 +116,10 @@ button:disabled{opacity:.42}
  .table-head{font-size:7px;line-height:1.25}
  footer{font-size:10px}
 }
+
+.field-warning{margin:12px 0 0;padding:11px 12px;border:1px solid #a96d42;background:#a96d4218;color:#f0c39b;border-radius:5px;font-size:12px;line-height:1.5}
+.actions button:disabled{cursor:not-allowed;opacity:.35}
+.actions .primary{font-weight:700}
+.instructions .help{display:block;margin-top:9px;line-height:1.45}
+input:invalid{border-color:#a96d42}
+@media(max-width:520px){.field-warning{font-size:12px}.instructions .actions button{min-height:44px}}
