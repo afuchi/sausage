@@ -12,6 +12,14 @@ A mobile-friendly companion for Path of Exile 2: plan builds away from your PC, 
 | `apps/server` | Express API: OAuth 2.1 + PKCE login, token refresh, GGG API client, mock mode |
 | `apps/web` | React + Vite PWA: overview, local saved builds, personal Codex, build editor with skills, support gems and equipment slots, passive-tree node finder and viewer, stat totals, character list |
 
+## GitHub Pages
+
+The web app can be hosted at `https://afuchi.github.io/sausage/`.
+
+The `Deploy GitHub Pages` workflow builds the frontend, downloads the official passive-tree export during CI, and deploys the static output when changes reach `main`. If Pages has not been enabled for this repository, select **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+GitHub Pages does not run the Express API. Without a separately hosted API, the build workshop, local saved builds, Codex, and passive-tree tools work in local-only mode; account OAuth and character sync remain unavailable. To connect an API later, configure the frontend build with `VITE_API_BASE_URL` pointing to its HTTPS origin and configure the API OAuth redirect URI and CORS/cookie settings for the Pages domain.
+
 ## Run it
 
 ```bash
