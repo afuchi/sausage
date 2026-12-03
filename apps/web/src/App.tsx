@@ -194,7 +194,7 @@ export default function App() {
         </main>
       ) : (
         <main className="workshop-page">
-          <div className="page-intro"><button className="back-link" onClick={() => setView("home")}>← Overview</button><div className="eyebrow">CHARACTER PLANNING</div><h1>Build workshop</h1><p>Shape a build, inspect a passive tree, and take your plan back into the game.</p></div>
+          <div className="page-intro"><button className="back-link" onClick={() => setView("home")}>← Overview</button><div className="eyebrow">CHARACTER PLANNING</div><h1>Build workshop</h1><p>Shape a build, inspect a passive tree, and take your plan back into the game.</p><button className="new-build-button" onClick={() => { setBuild(emptyBuild()); setActiveSavedId(null); setImportErrors([]); setSaveMessage("New unsaved build."); }}>＋ New build</button></div>
           <div className="workshop-grid">
             <section className="tool-panel">
               <div className="panel-heading"><div><div className="eyebrow">01 / BUILD FILE</div><h2>Build planner</h2></div><span className="panel-mark">.BUILD</span></div>
