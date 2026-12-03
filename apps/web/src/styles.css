@@ -31,6 +31,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .nav-item:hover, .nav-item.active { color: var(--gold-bright); }
 .nav-item.active::after { position: absolute; content: ""; height: 2px; background: var(--gold); left: 0; right: 0; bottom: -1px; }
 .account-area { margin-left: auto; display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 12px; }
+.account-offline { color: var(--dim); font-size: 8px; letter-spacing: .16em; }
 .account-name { color: var(--ink); }
 .connect-button { color: var(--gold-bright); text-decoration: none; border: 1px solid #6d5938; padding: 9px 13px; font-size: 11px; letter-spacing: .04em; }
 .connect-button:hover { background: rgba(196,161,91,.1); }
