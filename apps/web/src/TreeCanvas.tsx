@@ -4,10 +4,12 @@ import type { TreeIndex } from "@exile/shared";
 interface View { x: number; y: number; scale: number }
 
 // Read-only passive tree. Edges are drawn straight (the export's arc data is ignored for now).
-export default function TreeCanvas({ idx, allocated, focusSkill }: { idx: TreeIndex; allocated: Set<number>; focusSkill?: number }) {
+export default function TreeCanvas({ idx, allocated, focusSkill, onNodeClick }: { idx: TreeIndex; allocated: Set<number>; focusSkill?: number; onNodeClick?: (skill: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const view = useRef<View | null>(null);
   const draw = useRef<() => void>(() => {});
+  const onNodeClickRef = useRef(onNodeClick);
+  onNodeClickRef.current = onNodeClick;
 
   draw.current = () => {
     const c = ref.current, v = view.current;
@@ -62,15 +64,25 @@ export default function TreeCanvas({ idx, allocated, focusSkill }: { idx: TreeIn
 
     // Pan with one pointer, pinch with two, wheel to zoom.
     const pts = new Map<number, { x: number; y: number }>();
+    const origins = new Map<number, { x: number; y: number }>();
+    const moved = new Set<number>();
     let lastDist = 0;
     const zoomAt = (px: number, py: number, f: number) => {
       const v = view.current!; const s = Math.min(Math.max(v.scale * f, 0.005), 1.5); f = s / v.scale;
       v.x = px - (px - v.x) * f; v.y = py - (py - v.y) * f; v.scale = s; draw.current();
     };
-    const down = (e: PointerEvent) => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); lastDist = 0; };
+    const down = (e: PointerEvent) => {
+      c.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      origins.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      moved.delete(e.pointerId);
+      lastDist = 0;
+    };
     const move = (e: PointerEvent) => {
       const p = pts.get(e.pointerId); if (!p) return;
       const prev = { ...p }; p.x = e.offsetX; p.y = e.offsetY;
+      const origin = origins.get(e.pointerId);
+      if (origin && Math.hypot(p.x - origin.x, p.y - origin.y) > 5) moved.add(e.pointerId);
       if (pts.size === 1) { view.current!.x += p.x - prev.x; view.current!.y += p.y - prev.y; draw.current(); }
       else if (pts.size === 2) {
         const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -78,7 +90,23 @@ export default function TreeCanvas({ idx, allocated, focusSkill }: { idx: TreeIn
         lastDist = d;
       }
     };
-    const up = (e: PointerEvent) => { pts.delete(e.pointerId); lastDist = 0; };
+    const up = (e: PointerEvent) => {
+      if (pts.size === 1 && !moved.has(e.pointerId)) {
+        const v = view.current!;
+        let nearest: { skill: number; distance: number } | undefined;
+        for (const node of idx.byHash.values()) {
+          if (node.x === undefined || node.y === undefined || node.skill === undefined) continue;
+          const distance = Math.hypot(node.x * v.scale + v.x - e.offsetX, node.y * v.scale + v.y - e.offsetY);
+          const radius = Math.max(8, Math.min(16, (node.isKeystone ? 9 : node.isNotable ? 6 : 3.2) * Math.max(v.scale * 4, 0.5) + 5));
+          if (distance <= radius && (!nearest || distance < nearest.distance)) nearest = { skill: node.skill, distance };
+        }
+        if (nearest) onNodeClickRef.current?.(nearest.skill);
+      }
+      pts.delete(e.pointerId);
+      origins.delete(e.pointerId);
+      moved.delete(e.pointerId);
+      lastDist = 0;
+    };
     const wheel = (e: WheelEvent) => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); };
     c.addEventListener("pointerdown", down); c.addEventListener("pointermove", move);
     c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
