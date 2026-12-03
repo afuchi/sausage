@@ -3,9 +3,11 @@ import TreeCanvas from "./TreeCanvas";
 import { type Build, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
 
 interface Character { id: string; name: string; class: string; level: number; league?: string }
+type View = "home" | "workshop";
 const passiveIds = (b: Build) => (b.passives ?? []).map((p) => (typeof p === "string" ? p : p.id));
 
 export default function App() {
+  const [view, setView] = useState<View>("home");
   const [build, setBuild] = useState<Build>(emptyBuild());
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [me, setMe] = useState<string | null>(null);
@@ -60,74 +62,134 @@ export default function App() {
   const makeCode = () => {
     if (!idx) return;
     const r = buildToTreeCode(build, idx, classId);
-    setOutCode(r.error ?? (r.code! + (r.unknownIds.length ? `
-
-Not in the loaded tree: ${r.unknownIds.join(", ")}` : "")));
+    setOutCode(r.error ?? (r.code! + (r.unknownIds.length ? `\n\nNot in the loaded tree: ${r.unknownIds.join(", ")}` : "")));
   };
 
   return (
-    <main>
-      <header>
-        <h1>Exile Companion</h1>
-        {me ? <span>{me} · <button className="link" onClick={() => fetch("/auth/logout", { method: "POST" }).then(() => location.reload())}>Sign out</button></span>
-            : <a className="btn" href="/auth/login">Connect Path of Exile account</a>}
+    <div className="app-shell">
+      <header className="topbar">
+        <button className="brand" onClick={() => setView("home")} aria-label="Exile Companion home">
+          <span className="brand-mark">EC</span>
+          <span className="brand-copy"><strong>EXILE COMPANION</strong><small>YOUR WORLD BETWEEN SESSIONS</small></span>
+        </button>
+        <nav className="main-nav" aria-label="Main navigation">
+          <button className={view === "home" ? "nav-item active" : "nav-item"} onClick={() => setView("home")}>Overview</button>
+          <button className={view === "workshop" ? "nav-item active" : "nav-item"} onClick={() => setView("workshop")}>Build workshop</button>
+        </nav>
+        <div className="account-area">
+          {me ? <><span className="account-name">{me}</span><button className="text-button" onClick={() => fetch("/auth/logout", { method: "POST" }).then(() => location.reload())}>Sign out</button></>
+            : <a className="connect-button" href="/auth/login">Connect account <span aria-hidden="true">↗</span></a>}
+        </div>
       </header>
 
-      <section>
-        <h2>Build planner</h2>
-        <p className="hint">Write a PoE2 <code>.build</code> file. Upload it at pathofexile2.com/my-account/builds and the game loads it on any platform.</p>
-        <label>Name<input value={build.name} onChange={(e) => set("name", e.target.value)} /></label>
-        <label>Author<input value={build.author ?? ""} onChange={(e) => set("author", e.target.value || undefined)} /></label>
-        <label>Ascendancy id<input value={build.ascendancy ?? ""} placeholder="Warrior1" onChange={(e) => set("ascendancy", e.target.value || undefined)} /></label>
-        <label>Description<textarea rows={3} value={build.description ?? ""} onChange={(e) => set("description", e.target.value || undefined)} /></label>
-        <label>Passive ids, one per line
-          <textarea rows={8} value={passiveIds(build).join("\n")} onChange={(e) => set("passives", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} />
-        </label>
-        {errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
-        <div className="row">
-          <label className="btn file">Import .build<input type="file" accept=".build,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} /></label>
-          <button className="btn primary" disabled={errors.length > 0} onClick={onExport}>Download .build</button>
-        </div>
-        {importErrors.length > 0 && <ul className="errors">{importErrors.map((e) => <li key={e}>{e}</li>)}</ul>}
-      </section>
+      {view === "home" ? (
+        <main className="home-page">
+          <section className="welcome-panel">
+            <div className="welcome-copy">
+              <div className="eyebrow"><span className="eyebrow-line" /> THE EXILE'S JOURNAL</div>
+              <h1>The world doesn't<br /><em>stop</em> when you log out.</h1>
+              <p>Keep your plans close, follow your characters, and stay connected to Wraeclast between sessions.</p>
+              <button className="gold-button" onClick={() => setView("workshop")}>Enter the workshop <span aria-hidden="true">→</span></button>
+            </div>
+            <div className="welcome-art" aria-hidden="true">
+              <div className="sigil sigil-one" /><div className="sigil sigil-two" />
+              <div className="art-caption"><span>WRAECLAST</span><small>THE JOURNEY CONTINUES</small></div>
+            </div>
+          </section>
 
-      <section>
-        <h2>Passive tree</h2>
-        <p className="hint">Paste a PoE2 passive tree URL or code to see it, total its stats, and copy it into the build above.</p>
-        {treeLoad === "missing" && <p className="errors">Tree data not found. Run <code>npm run fetch-tree</code> and reload.</p>}
-        {treeLoad === "loading" && <p className="hint">Loading tree data…</p>}
-        <input value={treeCode} placeholder="https://pathofexile2.com/game/passive-skill-tree/…" onChange={(e) => onTree(e.target.value)} />
-        {treeMsg && <p className="errors">{treeMsg}</p>}
-        {idx && <TreeCanvas idx={idx} allocated={allocated} />}
-        {summary && totals && patch && (
-          <>
-            <p className="hint">{summary.className}{summary.ascendancyName ? ` · ${summary.ascendancyName}` : ""} · {summary.nodes.length} nodes
-              {summary.unknownHashes.length > 0 && ` · ${summary.unknownHashes.length} not in loaded tree (version mismatch?)`}</p>
-            <p>Strength {totals.attributes.str} · Dexterity {totals.attributes.dex} · Intelligence {totals.attributes.int}</p>
-            <div className="row"><button className="btn primary" onClick={() => setBuild((b) => ({ ...b, ...patch }))}>Use in build</button></div>
-            <ul className="stats">{totals.lines.map((l) => <li key={l.text}>{l.text}{l.count > 1 && <span className="hint"> ×{l.count}</span>}</li>)}</ul>
-          </>
-        )}
-        {idx && (
-          <div className="row">
-            <select aria-label="Class" value={classId ?? ""} onChange={(e) => setClassId(e.target.value === "" ? undefined : Number(e.target.value))}>
-              <option value="">Class from ascendancy</option>
-              {idx.data.classes.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}
-            </select>
-            <button className="btn" onClick={makeCode}>Build → tree code</button>
+          <div className="section-heading">
+            <div><div className="eyebrow">YOUR ACCOUNT</div><h2>Your corner of Wraeclast</h2></div>
+            <span className="section-note">{me ? "ACCOUNT CONNECTED" : "LOCAL WORKSPACE"}</span>
           </div>
-        )}
-        {outCode && <textarea readOnly rows={4} value={outCode} onFocus={(e) => e.currentTarget.select()} />}
-      </section>
+          <section className="status-grid">
+            <article className="status-card character-card">
+              <div className="card-kicker">CHARACTERS</div>
+              {me ? chars.length > 0 ? (
+                <div className="character-list">{chars.slice(0, 3).map((c) => <div className="character-row" key={c.id}><span className="character-level">{c.level}</span><span className="character-details"><strong>{c.name}</strong><small>{c.class}{c.league ? ` · ${c.league}` : ""}</small></span></div>)}</div>
+              ) : <p className="muted-copy">No characters were returned by the connected account.</p>
+                : <><h3>Bring your characters along.</h3><p className="muted-copy">Connect your Path of Exile account to see character snapshots when API access is available.</p><a className="inline-link" href="/auth/login">Connect account →</a></>}
+            </article>
+            <article className="status-card">
+              <div className="card-kicker">BUILD WORKSHOP</div>
+              <div className="status-icon">✳</div>
+              <h3>Plans worth pursuing.</h3>
+              <p className="muted-copy">Create and edit builds, inspect passive trees, and export plans to the game.</p>
+              <button className="inline-link" onClick={() => setView("workshop")}>Open workshop →</button>
+            </article>
+            <article className="status-card">
+              <div className="card-kicker">PASSIVE TREE DATA</div>
+              <div className={treeLoad === "ready" ? "data-state ready" : "data-state"}><span />{treeLoad === "ready" ? "TREE DATA LOADED" : treeLoad === "loading" ? "LOADING TREE DATA" : "TREE DATA UNAVAILABLE"}</div>
+              <p className="muted-copy">{treeLoad === "ready" ? "The official tree export is available for build planning." : treeLoad === "missing" ? "Run the tree fetch task to enable passive tree previews." : "Checking the local tree export."}</p>
+            </article>
+          </section>
 
-      <section>
-        <h2>Characters</h2>
-        {!me ? <p className="hint">Connect your account to list your PoE2 characters.</p>
-          : chars.length === 0 ? <p className="hint">No characters returned.</p>
-          : <ul className="chars">{chars.map((c) => <li key={c.id}><b>{c.name}</b> level {c.level} {c.class}{c.league ? ` · ${c.league}` : ""}</li>)}</ul>}
-      </section>
+          <div className="section-heading next-heading">
+            <div><div className="eyebrow">BEYOND THE BUILD</div><h2>A wider world, one step at a time</h2></div>
+            <span className="section-note">THE ROAD AHEAD</span>
+          </div>
+          <section className="feature-grid">
+            <article className="feature-card"><span className="feature-number">01</span><div><h3>The Codex</h3><p>Bestiary, lore, item knowledge, and discoveries worth keeping.</p></div><span className="feature-status">PLANNED</span></article>
+            <article className="feature-card"><span className="feature-number">02</span><div><h3>Guild Hall</h3><p>Your people, shared plans, recruitment, and guild activity.</p></div><span className="feature-status">PLANNED</span></article>
+            <article className="feature-card"><span className="feature-number">03</span><div><h3>Community</h3><p>Guides, creators, discussions, and the ideas that shape a build.</p></div><span className="feature-status">PLANNED</span></article>
+            <article className="feature-card"><span className="feature-number">04</span><div><h3>Collection</h3><p>Character showcases, cosmetics, and things you want to keep an eye on.</p></div><span className="feature-status">PLANNED</span></article>
+          </section>
+          <footer className="site-footer"><span>EXILE COMPANION</span><span>Not affiliated with or endorsed by Grinding Gear Games.</span></footer>
+        </main>
+      ) : (
+        <main className="workshop-page">
+          <div className="page-intro"><button className="back-link" onClick={() => setView("home")}>← Overview</button><div className="eyebrow">CHARACTER PLANNING</div><h1>Build workshop</h1><p>Shape a build, inspect a passive tree, and take your plan back into the game.</p></div>
+          <div className="workshop-grid">
+            <section className="tool-panel">
+              <div className="panel-heading"><div><div className="eyebrow">01 / BUILD FILE</div><h2>Build planner</h2></div><span className="panel-mark">.BUILD</span></div>
+              <p className="hint">Create a PoE2 <code>.build</code> file. Upload it at pathofexile2.com/my-account/builds and the game loads it on any platform.</p>
+              <label>Name<input value={build.name} onChange={(e) => set("name", e.target.value)} /></label>
+              <label>Author<input value={build.author ?? ""} onChange={(e) => set("author", e.target.value || undefined)} /></label>
+              <label>Ascendancy id<input value={build.ascendancy ?? ""} placeholder="Warrior1" onChange={(e) => set("ascendancy", e.target.value || undefined)} /></label>
+              <label>Description<textarea rows={3} value={build.description ?? ""} onChange={(e) => set("description", e.target.value || undefined)} /></label>
+              <label>Passive ids, one per line<textarea rows={8} value={passiveIds(build).join("\n")} onChange={(e) => set("passives", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} /></label>
+              {errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+              <div className="row">
+                <label className="btn file">Import .build<input type="file" accept=".build,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} /></label>
+                <button className="btn primary" disabled={errors.length > 0} onClick={onExport}>Download .build</button>
+              </div>
+              {importErrors.length > 0 && <ul className="errors">{importErrors.map((e) => <li key={e}>{e}</li>)}</ul>}
+            </section>
 
-      <footer>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</footer>
-    </main>
+            <section className="tool-panel tree-panel">
+              <div className="panel-heading"><div><div className="eyebrow">02 / PASSIVE TREE</div><h2>Tree inspector</h2></div><span className="panel-mark">POE2</span></div>
+              <p className="hint">Paste a PoE2 passive tree URL or code to inspect its allocations and stat totals.</p>
+              {treeLoad === "missing" && <p className="errors">Tree data not found. Run <code>npm run fetch-tree</code> and reload.</p>}
+              {treeLoad === "loading" && <p className="hint">Loading tree data…</p>}
+              <input value={treeCode} placeholder="Paste a passive tree URL or code…" onChange={(e) => onTree(e.target.value)} />
+              {treeMsg && <p className="errors">{treeMsg}</p>}
+              {idx && <TreeCanvas idx={idx} allocated={allocated} />}
+              {summary && totals && patch && (
+                <>
+                  <p className="hint">{summary.className}{summary.ascendancyName ? ` · ${summary.ascendancyName}` : ""} · {summary.nodes.length} nodes{summary.unknownHashes.length > 0 && ` · ${summary.unknownHashes.length} not in loaded tree (version mismatch?)`}</p>
+                  <p>Strength {totals.attributes.str} · Dexterity {totals.attributes.dex} · Intelligence {totals.attributes.int}</p>
+                  <div className="row"><button className="btn primary" onClick={() => setBuild((b) => ({ ...b, ...patch }))}>Use in build</button></div>
+                  <ul className="stats">{totals.lines.map((l) => <li key={l.text}>{l.text}{l.count > 1 && <span className="hint"> ×{l.count}</span>}</li>)}</ul>
+                </>
+              )}
+              {idx && <div className="row">
+                <select aria-label="Class" value={classId ?? ""} onChange={(e) => setClassId(e.target.value === "" ? undefined : Number(e.target.value))}>
+                  <option value="">Class from ascendancy</option>
+                  {idx.data.classes.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}
+                </select>
+                <button className="btn" onClick={makeCode}>Build → tree code</button>
+              </div>}
+              {outCode && <textarea readOnly rows={4} value={outCode} onFocus={(e) => e.currentTarget.select()} />}
+            </section>
+          </div>
+          <section className="character-panel">
+            <div className="panel-heading"><div><div className="eyebrow">03 / ACCOUNT</div><h2>Characters</h2></div></div>
+            {!me ? <p className="hint">Connect your account to list your PoE2 characters.</p>
+              : chars.length === 0 ? <p className="hint">No characters returned.</p>
+              : <ul className="chars">{chars.map((c) => <li key={c.id}><b>{c.name}</b> level {c.level} {c.class}{c.league ? ` · ${c.league}` : ""}</li>)}</ul>}
+          </section>
+          <footer className="site-footer"><span>EXILE COMPANION</span><span>Not affiliated with or endorsed by Grinding Gear Games.</span></footer>
+        </main>
+      )}
+    </div>
   );
 }
