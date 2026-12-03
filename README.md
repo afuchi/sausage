@@ -9,6 +9,8 @@ Mobile-first photo-to-cut-list calculator. Photograph a log end with a ruler, ca
 4. Optionally mark rot, large checks or other unusable areas.
 5. Enter plank sizes, quantities, priority order, kerf and allowance.
 6. Review cut lines and per-pass estimates.
+7. Print a workshop cut sheet or export the cut list as CSV.
+8. Export the complete job as JSON, including the source photo, calibration, traced regions and cut settings. Import that file later to continue the job.
 
 ## Run locally
 ```bash
@@ -28,4 +30,4 @@ Configured for https://afuchi.github.io/sausage/. Set repository Pages source to
 - Planning estimate only, not a machine-control system. Confirm dimensions, stability, defects and safe setup at the mill.
 
 ## Later
-Rotation/cant comparison, more robust geometry, automatic boundary suggestions, saved presets, log history and cut-sheet export.
+Rotation/cant comparison, more robust geometry, automatic boundary suggestions, saved presets and a local job library.
