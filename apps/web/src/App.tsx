@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import TreeCanvas from "./TreeCanvas";
-import { type Build, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
+import { type Build, type BuildSkill, type BuildInventorySlot, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
 
 interface Character { id: string; name: string; class: string; level: number; league?: string }
 interface SavedBuild { id: string; build: Build; updatedAt: string }
@@ -92,6 +92,12 @@ export default function App() {
 
   const errors = validateBuild(build);
   const set = <K extends keyof Build>(k: K, v: Build[K]) => setBuild((b) => ({ ...b, [k]: v }));
+  const updateSkill = (index: number, patch: Partial<BuildSkill>) => setBuild((b) => ({
+    ...b, skills: (b.skills ?? []).map((skill, i) => i === index ? { ...(typeof skill === "string" ? { id: skill } : skill), ...patch } : skill),
+  }));
+  const updateEquipment = (index: number, patch: Partial<BuildInventorySlot>) => setBuild((b) => ({
+    ...b, inventory_slots: (b.inventory_slots ?? []).map((slot, i) => i === index ? { ...slot, ...patch } : slot),
+  }));
 
   const persistSavedBuilds = (next: SavedBuild[]) => {
     setSavedBuilds(next);
@@ -314,6 +320,32 @@ export default function App() {
               <label>Ascendancy id<input value={build.ascendancy ?? ""} placeholder="Warrior1" onChange={(e) => set("ascendancy", e.target.value || undefined)} /></label>
               <label>Description<textarea rows={3} value={build.description ?? ""} onChange={(e) => set("description", e.target.value || undefined)} /></label>
               <label>Passive ids, one per line<textarea rows={8} value={passiveIds(build).join("\n")} onChange={(e) => set("passives", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} /></label>
+              <details className="build-subsection">
+                <summary>Skills &amp; support gems <span>{(build.skills ?? []).length} SKILLS</span></summary>
+                <p className="hint">Enter the gem metadata IDs used by the game’s .build format. Support gems belong to each skill.</p>
+                {(build.skills ?? []).map((skill, i) => {
+                  const value = typeof skill === "string" ? { id: skill } : skill;
+                  const supports = (value.support_skills ?? []).map((support) => typeof support === "string" ? support : support.id).join("\n");
+                  return <div className="build-item-card" key={i}>
+                    <div className="build-item-heading"><strong>Skill {i + 1}</strong><button className="remove-build" onClick={() => set("skills", (build.skills ?? []).filter((_, j) => j !== i))}>Remove</button></div>
+                    <label>Skill gem metadata ID<input value={value.id} placeholder="Metadata/Items/Gems/SkillGem…" onChange={(e) => updateSkill(i, { id: e.target.value })} /></label>
+                    <label>Support gem IDs, one per line<textarea rows={3} value={supports} onChange={(e) => updateSkill(i, { support_skills: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) })} placeholder="Metadata/Items/Gems/SupportGem…" /></label>
+                    <label>Notes<input value={value.additional_text ?? ""} onChange={(e) => updateSkill(i, { additional_text: e.target.value || undefined })} placeholder="Optional reminder" /></label>
+                  </div>;
+                })}
+                <button className="btn" onClick={() => set("skills", [...(build.skills ?? []), { id: "" }])}>＋ Add skill</button>
+              </details>
+              <details className="build-subsection">
+                <summary>Equipment slots <span>{(build.inventory_slots ?? []).length} ITEMS</span></summary>
+                <p className="hint">Add equipment entries using the inventory slot IDs expected by the .build format.</p>
+                {(build.inventory_slots ?? []).map((slot, i) => <div className="build-item-card" key={i}>
+                  <div className="build-item-heading"><strong>Equipment {i + 1}</strong><button className="remove-build" onClick={() => set("inventory_slots", (build.inventory_slots ?? []).filter((_, j) => j !== i))}>Remove</button></div>
+                  <label>Inventory slot ID<input value={slot.inventory_id} placeholder="Weapon1" onChange={(e) => updateEquipment(i, { inventory_id: e.target.value })} /></label>
+                  <label>Item / unique name<input value={slot.unique_name ?? ""} onChange={(e) => updateEquipment(i, { unique_name: e.target.value || undefined })} placeholder="Optional item name" /></label>
+                  <label>Notes<input value={slot.additional_text ?? ""} onChange={(e) => updateEquipment(i, { additional_text: e.target.value || undefined })} placeholder="Optional reminder" /></label>
+                </div>)}
+                <button className="btn" onClick={() => set("inventory_slots", [...(build.inventory_slots ?? []), { inventory_id: "Weapon1" }])}>＋ Add equipment slot</button>
+              </details>
               {errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
               <div className="row">
                 <label className="btn file">Import .build<input type="file" accept=".build,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} /></label>
