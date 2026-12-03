@@ -123,3 +123,20 @@ button:disabled{opacity:.42}
 .instructions .help{display:block;margin-top:9px;line-height:1.45}
 input:invalid{border-color:#a96d42}
 @media(max-width:520px){.field-warning{font-size:12px}.instructions .actions button{min-height:44px}}
+
+/* Simpler first-run layout and progressive disclosure */
+.hero{padding:4px 0 16px}
+.hero h1{font-size:clamp(34px,6vw,48px);margin:7px 0}
+.hero p{font-size:14px;margin:6px 0;color:var(--muted)}
+.steps{display:none}
+.settings{align-self:start;padding:0;overflow:hidden}
+.settings-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border:0;background:#151c17;color:var(--ink);text-align:left}
+.settings-toggle span{display:grid;gap:3px}
+.settings-toggle b{font:17px Georgia,serif}
+.settings-toggle small{font-size:11px;color:var(--muted)}
+.settings-toggle strong{font-size:22px;color:var(--gold2);font-weight:400}
+.settings-content{padding:0 16px 16px;border-top:1px solid var(--line)}
+.text-action{margin-top:10px;padding:8px 0;border:0;background:transparent;color:var(--gold2);font-size:12px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.tabs button{font-size:13px}
+.tabs small{display:none}
+@media(max-width:850px){.settings{order:2}.photo-panel{order:1}}
