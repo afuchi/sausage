@@ -4,7 +4,9 @@ import { type Build, type TreeIndex, type TreeSummary, buildToTreeCode, buildTre
 
 interface Character { id: string; name: string; class: string; level: number; league?: string }
 interface SavedBuild { id: string; build: Build; updatedAt: string }
-type View = "home" | "workshop";
+type CodexKind = "Creature" | "Location" | "Lore" | "Item";
+interface CodexEntry { id: string; title: string; kind: CodexKind; area: string; notes: string; updatedAt: string }
+type View = "home" | "workshop" | "codex";
 const passiveIds = (b: Build) => (b.passives ?? []).map((p) => (typeof p === "string" ? p : p.id));
 
 export default function App() {
@@ -26,6 +28,12 @@ export default function App() {
   const [savedBuilds, setSavedBuilds] = useState<SavedBuild[]>([]);
   const [activeSavedId, setActiveSavedId] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
+  const [codexEntries, setCodexEntries] = useState<CodexEntry[]>([]);
+  const [codexSearch, setCodexSearch] = useState("");
+  const [codexKind, setCodexKind] = useState<"All" | CodexKind>("All");
+  const [codexDraft, setCodexDraft] = useState<Omit<CodexEntry, "id" | "updatedAt">>({ title: "", kind: "Creature", area: "", notes: "" });
+  const [editingCodexId, setEditingCodexId] = useState<string | null>(null);
+  const [codexMessage, setCodexMessage] = useState("");
 
   useEffect(() => {
     try {
@@ -37,6 +45,17 @@ export default function App() {
         !!entry && typeof entry.id === "string" && typeof entry.updatedAt === "string" && validateBuild(entry.build).length === 0
       ));
     } catch { /* Ignore damaged or unavailable local storage. */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("exile-companion-codex-v1");
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      const kinds: CodexKind[] = ["Creature", "Location", "Lore", "Item"];
+      setCodexEntries(parsed.filter((entry): entry is CodexEntry => !!entry && typeof entry.id === "string" && typeof entry.title === "string" && kinds.includes(entry.kind) && typeof entry.area === "string" && typeof entry.notes === "string" && typeof entry.updatedAt === "string"));
+    } catch { /* Ignore damaged or unavailable browser storage. */ }
   }, []);
 
   useEffect(() => {
@@ -57,6 +76,11 @@ export default function App() {
       .slice(0, 8);
   }, [idx, nodeSearch]);
   const focusedNode = focusedSkill === undefined ? undefined : idx?.byHash.get(focusedSkill);
+  const filteredCodex = useMemo(() => {
+    const q = codexSearch.trim().toLocaleLowerCase();
+    return codexEntries.filter((entry) => (codexKind === "All" || entry.kind === codexKind) && (!q || `${entry.title} ${entry.area} ${entry.notes}`.toLocaleLowerCase().includes(q)))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [codexEntries, codexKind, codexSearch]);
 
   useEffect(() => {
     fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((p) => {
@@ -98,6 +122,29 @@ export default function App() {
     persistSavedBuilds(savedBuilds.filter((entry) => entry.id !== id));
     if (activeSavedId === id) setActiveSavedId(null);
   };
+  const persistCodex = (next: CodexEntry[]) => {
+    setCodexEntries(next);
+    try { localStorage.setItem("exile-companion-codex-v1", JSON.stringify(next)); setCodexMessage("Entry saved on this device."); }
+    catch { setCodexMessage("Could not save. Browser storage may be full or disabled."); }
+  };
+  const saveCodexEntry = () => {
+    const title = codexDraft.title.trim();
+    if (!title) return;
+    const entry: CodexEntry = { ...codexDraft, title, area: codexDraft.area.trim(), notes: codexDraft.notes.trim(), id: editingCodexId ?? `codex-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, updatedAt: new Date().toISOString() };
+    const next = editingCodexId ? codexEntries.map((item) => item.id === editingCodexId ? entry : item) : [entry, ...codexEntries];
+    persistCodex(next);
+    setCodexDraft({ title: "", kind: "Creature", area: "", notes: "" });
+    setEditingCodexId(null);
+  };
+  const editCodexEntry = (entry: CodexEntry) => {
+    setCodexDraft({ title: entry.title, kind: entry.kind, area: entry.area, notes: entry.notes });
+    setEditingCodexId(entry.id);
+    setCodexMessage(`Editing ${entry.title}.`);
+  };
+  const deleteCodexEntry = (id: string) => {
+    persistCodex(codexEntries.filter((entry) => entry.id !== id));
+    if (editingCodexId === id) { setEditingCodexId(null); setCodexDraft({ title: "", kind: "Creature", area: "", notes: "" }); }
+  };
   const onImport = async (f: File | undefined) => {
     if (!f) return;
     const r = parseBuild(await f.text());
@@ -134,6 +181,7 @@ export default function App() {
         <nav className="main-nav" aria-label="Main navigation">
           <button className={view === "home" ? "nav-item active" : "nav-item"} onClick={() => setView("home")}>Overview</button>
           <button className={view === "workshop" ? "nav-item active" : "nav-item"} onClick={() => setView("workshop")}>Build workshop</button>
+          <button className={view === "codex" ? "nav-item active" : "nav-item"} onClick={() => setView("codex")}>Codex</button>
         </nav>
         <div className="account-area">
           {me ? <><span className="account-name">{me}</span><button className="text-button" onClick={() => fetch("/auth/logout", { method: "POST" }).then(() => location.reload())}>Sign out</button></>
@@ -205,6 +253,32 @@ export default function App() {
             <article className="feature-card"><span className="feature-number">04</span><div><h3>Collection</h3><p>Character showcases, cosmetics, and things you want to keep an eye on.</p></div><span className="feature-status">PLANNED</span></article>
           </section>
           <footer className="site-footer"><span>EXILE COMPANION</span><span>Not affiliated with or endorsed by Grinding Gear Games.</span></footer>
+        </main>
+      ) : view === "codex" ? (
+        <main className="codex-page">
+          <div className="page-intro"><button className="back-link" onClick={() => setView("home")}>← Overview</button><div className="eyebrow">PERSONAL FIELD RECORDS</div><h1>The Codex</h1><p>A field book for creatures, places, lore and items you want to remember. Your entries stay in this browser.</p></div>
+          <div className="codex-layout">
+            <section className="tool-panel codex-editor">
+              <div className="panel-heading"><div><div className="eyebrow">FIELD NOTES</div><h2>{editingCodexId ? "Edit record" : "Record a discovery"}</h2></div><span className="panel-mark">LOCAL</span></div>
+              <label>Entry name<input value={codexDraft.title} onChange={(e) => setCodexDraft((d) => ({ ...d, title: e.target.value }))} placeholder="A creature, place, relic…" /></label>
+              <label>Record type<select value={codexDraft.kind} onChange={(e) => setCodexDraft((d) => ({ ...d, kind: e.target.value as CodexKind }))}><option>Creature</option><option>Location</option><option>Lore</option><option>Item</option></select></label>
+              <label>Area / source<input value={codexDraft.area} onChange={(e) => setCodexDraft((d) => ({ ...d, area: e.target.value }))} placeholder="Where you found it, or where the story came from" /></label>
+              <label>Notes<textarea rows={7} value={codexDraft.notes} onChange={(e) => setCodexDraft((d) => ({ ...d, notes: e.target.value }))} placeholder="Record what you noticed, learned, or want to look up later…" /></label>
+              <div className="row"><button className="btn primary" disabled={!codexDraft.title.trim()} onClick={saveCodexEntry}>{editingCodexId ? "Update record" : "Save record"}</button>{editingCodexId && <button className="btn" onClick={() => { setEditingCodexId(null); setCodexDraft({ title: "", kind: "Creature", area: "", notes: "" }); setCodexMessage(""); }}>Cancel</button>}</div>
+              {codexMessage && <p className="save-message" role="status">{codexMessage}</p>}
+            </section>
+            <section className="codex-index">
+              <div className="panel-heading"><div><div className="eyebrow">YOUR COLLECTION</div><h2>Field index</h2></div><span className="panel-mark">{codexEntries.length} RECORDS</span></div>
+              <input aria-label="Search Codex" value={codexSearch} onChange={(e) => setCodexSearch(e.target.value)} placeholder="Search names, areas and notes…" />
+              <div className="codex-filters"><button className={codexKind === "All" ? "filter-chip active" : "filter-chip"} onClick={() => setCodexKind("All")}>All</button>{(["Creature", "Location", "Lore", "Item"] as CodexKind[]).map((kind) => <button key={kind} className={codexKind === kind ? "filter-chip active" : "filter-chip"} onClick={() => setCodexKind(kind)}>{kind}</button>)}</div>
+              {filteredCodex.length ? <div className="codex-entry-list">{filteredCodex.map((entry) => <article className="codex-entry" key={entry.id}>
+                <div className="codex-entry-top"><span className="codex-kind">{entry.kind}</span><small>{new Date(entry.updatedAt).toLocaleDateString()}</small></div>
+                <h3>{entry.title}</h3>{entry.area && <div className="codex-area">{entry.area}</div>}{entry.notes && <p>{entry.notes}</p>}
+                <div className="codex-entry-actions"><button className="inline-link" onClick={() => editCodexEntry(entry)}>Edit</button><button className="remove-build" onClick={() => deleteCodexEntry(entry.id)}>Delete</button></div>
+              </article>)}</div> : <div className="codex-empty"><span>✧</span><strong>{codexEntries.length ? "No matching records." : "Your field book is empty."}</strong><p>{codexEntries.length ? "Try another search or record type." : "Add your first discovery. The Codex grows with what you encounter."}</p></div>}
+            </section>
+          </div>
+          <footer className="site-footer"><span>EXILE COMPANION</span><span>Personal records are stored in this browser only.</span></footer>
         </main>
       ) : (
         <main className="workshop-page">
