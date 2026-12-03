@@ -151,6 +151,18 @@ label.btn.file { display: inline-block; margin: 0; cursor: pointer; }
 .tree:active { cursor: grabbing; }
 .tree-panel input { margin-top: 14px; }
 
+
+.build-subsection { margin-top: 16px; padding: 12px; border: 1px solid var(--line-soft); background: #151310; }
+.build-subsection > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink); font: 500 15px Georgia,serif; cursor: pointer; list-style: none; }
+.build-subsection > summary::-webkit-details-marker { display: none; }
+.build-subsection > summary::after { content: "+"; color: var(--gold); font: 18px Georgia,serif; }
+.build-subsection[open] > summary::after { content: "−"; }
+.build-subsection > summary span { margin-left: auto; color: var(--dim); font: 8px system-ui,sans-serif; letter-spacing: .12em; }
+.build-subsection > .hint { margin: 8px 0 12px; }
+.build-item-card { margin: 11px 0; padding: 11px; border: 1px solid var(--line); background: #191714; }
+.build-item-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.build-item-heading strong { color: var(--gold-bright); font: 500 13px Georgia,serif; }
+
 .node-finder { margin-top: 16px; padding: 13px; border: 1px solid var(--line-soft); background: #151310; }
 .node-finder > label { margin: 0; color: var(--gold); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; }
 .node-finder > input { margin-top: 7px; }
