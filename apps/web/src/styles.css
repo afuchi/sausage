@@ -79,6 +79,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feature-card h3 { margin: 9px 0 5px; font-size: 17px; }
 .feature-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .feature-status { align-self: flex-start; margin-top: 14px; color: #82745e; font-size: 8px; letter-spacing: .16em; }
+
+.saved-builds-panel { border: 1px solid var(--line); background: linear-gradient(145deg, #1d1a17, #171513); }
+.saved-empty { padding: 22px; display: grid; justify-items: start; gap: 7px; }
+.saved-empty p { margin: 0; color: var(--ink); font: 500 17px Georgia,serif; }
+.saved-empty span { color: var(--muted); font-size: 11px; }
+.saved-empty .inline-link { margin-top: 7px; }
+.saved-build-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 20px; border-bottom: 1px solid var(--line-soft); }
+.saved-build-row:last-child { border-bottom: 0; }
+.saved-build-info { min-width: 0; display: grid; gap: 4px; }
+.saved-build-info strong { color: var(--ink); font: 500 16px Georgia,serif; overflow-wrap: anywhere; }
+.saved-build-info span { color: var(--muted); font-size: 10px; }
+.saved-build-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+.remove-build { padding: 0; border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 10px; }
+.remove-build:hover { color: var(--red); }
+.save-message { margin: 9px 0 0; color: var(--gold-bright); font-size: 10px; }
 .site-footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 34px; padding-top: 15px; border-top: 1px solid var(--line-soft); color: var(--dim); font-size: 9px; }
 .site-footer span:first-child { color: #877451; letter-spacing: .15em; }
 .page-intro { margin: 8px 0 25px; }
@@ -127,6 +142,8 @@ code { font-size: .9em; color: var(--gold-bright); }
   .section-heading { margin-top: 32px; }.section-heading h2 { font-size: 21px; }.section-note { font-size: 7px; text-align: right; }
   .status-grid { grid-template-columns: 1fr; }.character-card { grid-column: auto; }.status-card { min-height: 160px; }
   .feature-grid { grid-template-columns: 1fr 1fr; gap: 8px; }.feature-card { min-height: 165px; padding: 13px; }
+  .saved-build-row { align-items: flex-start; padding: 13px; }
+  .saved-build-actions { gap: 10px; }
   .site-footer { flex-direction: column; gap: 6px; }
   .page-intro h1 { font-size: 32px; }.tool-panel, .character-panel { padding: 16px; }
   .tree { height: 23rem; }
