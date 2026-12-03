@@ -101,6 +101,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .back-link:hover { color: var(--gold-bright); }
 .page-intro h1 { margin-top: 8px; font-size: 38px; }
 .page-intro p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.new-build-button { margin-top: 15px; padding: 8px 11px; border: 1px solid var(--line); background: var(--surface); color: var(--gold-bright); font-size: 10px; cursor: pointer; }
+.new-build-button:hover { border-color: var(--gold); background: var(--surface-raised); }
 .workshop-grid { display: grid; grid-template-columns: minmax(320px, .82fr) minmax(0, 1.18fr); gap: 14px; align-items: start; }
 .tool-panel, .character-panel { margin: 0; padding: 22px; border: 1px solid var(--line); background: var(--surface); }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
