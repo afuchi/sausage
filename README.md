@@ -22,7 +22,7 @@ Configured for https://afuchi.github.io/sausage/. Set repository Pages source to
 ## Measurement model and limitations
 - Scale is the pixel distance between two ruler points divided by the difference in their real values.
 - Boundary and defects are manually traced. Automatic detection is not included in this MVP.
-- The planner stacks requested board layers from the bottom edge upward, samples the narrowest chord through each layer, and rejects layers intersecting marked defect polygons.
+- The planner stacks requested board layers from the bottom edge upward. It samples polygon scanlines at layer edges and near outline vertices, then estimates the widest continuous horizontal corridor shared by those scanlines. Layers intersecting marked defect polygons are rejected. Self-crossing or zero-area outlines are rejected.
 - Rows are priority order. Kerf is added between accepted board passes; allowance is added to each board's cutting thickness.
 - A single scale cannot correct perspective distortion or a ruler/log face at different depths.
 - Planning estimate only, not a machine-control system. Confirm dimensions, stability, defects and safe setup at the mill.
