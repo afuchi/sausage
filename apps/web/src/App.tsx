@@ -1,16 +1,16 @@
 import { useMemo, useRef, useState } from "react";
-import { buildCutPlan, distance, type Point as P, type BoardSpec as Board } from "./planner";
+import { buildCutPlan, distance, isValidPolygon, type Point as P, type BoardSpec as Board } from "./planner";
 
 export default function App(){
  const [url,setUrl]=useState(""),[size,setSize]=useState({w:0,h:0}),[mode,setMode]=useState("scale"),[cal,setCal]=useState<P[]>([]),[values,setValues]=useState(["100","500"]),[log,setLog]=useState<P[]>([]),[bad,setBad]=useState<P[][]>([]),[draft,setDraft]=useState<P[]>([]),[kerf,setKerf]=useState("3.2"),[boards,setBoards]=useState(initial),[msg,setMsg]=useState("Load a log-end photo with the ruler visible in the same plane."),[lines,setLines]=useState(true);
  const img=useRef<HTMLImageElement>(null),file=useRef<HTMLInputElement>(null);
  const scale=cal.length===2&&Number(values[0])!==Number(values[1])?distance(cal[0],cal[1])/Math.abs(Number(values[1])-Number(values[0])):0;
- const ready=scale>0&&log.length>=3;
+ const ready=scale>0&&isValidPolygon(log);
  const result=useMemo(()=>ready?buildCutPlan(log,bad,scale,Math.max(0,Number(kerf)||0),boards):null,[ready,log,bad,scale,kerf,boards]);
  function load(f?:File){if(!f)return;setUrl(URL.createObjectURL(f));setCal([]);setLog([]);setBad([]);setDraft([]);setMode("scale");setMsg("Photo loaded. Tap two known ruler marks.");}
  function point(e:React.PointerEvent<HTMLDivElement>):P|null{const el=img.current;if(!el||!size.w)return null;const r=e.currentTarget.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*size.w,y:(e.clientY-r.top)/r.height*size.h};}
  function tap(e:React.PointerEvent<HTMLDivElement>){const p=point(e);if(!p)return;if(mode==="scale"){setCal(v=>v.length>=2?[p]:[...v,p]);setMsg(cal.length?"Both marks selected. Enter their millimetre values.":"First mark selected. Tap the second mark.");}else if(mode==="log"){setLog(v=>[...v,p]);}else if(mode==="defect"){setDraft(v=>[...v,p]);}}
- function finish(){if(mode==="log"&&log.length>=3){setMode("plan");setMsg("Log boundary saved.");}if(mode==="defect"&&draft.length>=3){setBad(v=>[...v,draft]);setDraft([]);setMode("plan");setMsg("Defect area excluded.");}}
+ function finish(){if(mode==="log"&&log.length>=3){if(!isValidPolygon(log)){setMsg("Boundary crosses itself or has no area. Clear and trace again.");return;}setMode("plan");setMsg("Log boundary saved.");}if(mode==="defect"&&draft.length>=3){setBad(v=>[...v,draft]);setDraft([]);setMode("plan");setMsg("Defect area excluded.");}}
  function edit(id:string,p:Partial<Board>){setBoards(v=>v.map(b=>b.id===id?{...b,...p}:b));}
  const planned=boards.map(b=>({ ...b,n:result?.cuts.filter(c=>c.id===b.id).length||0 }));
  return <div className="app-shell">
@@ -30,8 +30,8 @@ export default function App(){
       <nav className="tabs">{[["scale","Scale"],["log","Boundary"],["defect","Defects"],["plan","Plan"]].map((x,i)=><button key={x[0]} className={mode===x[0]?"active":""} onClick={()=>setMode(x[0])}><small>0{i+1}</small>{x[1]}</button>)}</nav>
       <div className="instructions">
        {mode==="scale"&&<><b>Calibrate the photo scale</b><p>Tap two ruler marks in the image. Enter the actual millimetre value for each mark.</p><div className="two"><label>First mark (mm)<input type="number" value={values[0]} onChange={e=>setValues([e.target.value,values[1]])}/></label><label>Second mark (mm)<input type="number" value={values[1]} onChange={e=>setValues([values[0],e.target.value])}/></label></div><div className="actions"><span>{cal.length}/2 points · {scale?scale.toFixed(3)+" px/mm":"awaiting calibration"}</span><button onClick={()=>setCal([])}>Reset</button></div></>}
-       {mode==="log"&&<><b>Trace the usable wood boundary</b><p>Tap around the solid wood edge. Use at least three points, keeping loose bark outside the outline.</p><div className="actions"><span>{log.length} points</span><button onClick={()=>setLog([])}>Clear</button><button className="primary" disabled={log.length<3} onClick={finish}>Finish boundary</button></div></>}
-       {mode==="defect"&&<><b>Mark unusable areas</b><p>Trace rot, large checks or damaged wood. Each polygon excludes board layers it intersects.</p><div className="actions"><span>{bad.length} excluded · {draft.length} current points</span><button onClick={()=>setDraft([])}>Clear</button><button className="primary" disabled={draft.length<3} onClick={finish}>Save defect</button></div></>}
+       {mode==="log"&&<><b>Trace the usable wood boundary</b><p>Tap around the solid wood edge. Use at least three points, keeping loose bark outside the outline.</p><div className="actions"><span>{log.length} points</span><button onClick={()=>setLog(v=>v.slice(0,-1))} disabled={!log.length}>Undo point</button><button onClick={()=>setLog([])}>Clear</button><button className="primary" disabled={log.length<3} onClick={finish}>Finish boundary</button></div></>}
+       {mode==="defect"&&<><b>Mark unusable areas</b><p>Trace rot, large checks or damaged wood. Each polygon excludes board layers it intersects.</p><div className="actions"><span>{bad.length} excluded · {draft.length} current points</span><button onClick={()=>setDraft(v=>v.slice(0,-1))} disabled={!draft.length}>Undo point</button><button onClick={()=>setDraft([])}>Clear</button>{bad.map((_,i)=><button key={i} onClick={()=>setBad(v=>v.filter((__,j)=>j!==i))}>Remove {i+1}</button>)}<button className="primary" disabled={draft.length<3} onClick={finish}>Save defect</button></div></>}
        {mode==="plan"&&<><b>Review the cut plan</b><p>Change plank sizes, kerf or allowance and the cut overlay recalculates. This is a planning estimate, not a saw-control instruction.</p><div className="actions"><button onClick={()=>setMode("log")}>Edit boundary</button><button onClick={()=>setMode("defect")}>Add defect</button><button onClick={()=>setLines(v=>!v)}>{lines?"Hide lines":"Show lines"}</button></div></>}
       </div>
      </>}
@@ -46,7 +46,7 @@ export default function App(){
     </aside>
    </div>
    <section className="panel output"><div className="heading"><div><span className="eyebrow">03 / OUTPUT</span><h2>Cut plan</h2></div><span className="tag">{result?result.cuts.length+" BOARDS":"AWAITING MEASUREMENTS"}</span></div>
-    {!ready?<div className="result-empty"><b>Measurements needed</b><p>Add a photo, calibrate the scale and trace the usable log boundary.</p></div>:<>
+    {!ready?<div className="result-empty"><b>Measurements needed</b><p>Add a photo, calibrate the scale and trace a simple, non-crossing log boundary.</p></div>:<>
      <div className="summary"><div><b>{result?.cuts.length}</b><small>PLANKS PLANNED</small></div><div><b>{planned.reduce((s,b)=>s+b.n,0)} / {boards.reduce((s,b)=>s+b.q,0)}</b><small>REQUESTED QUANTITY</small></div><div><b>{result?.remaining.toFixed(0)} mm</b><small>REMAINING HEIGHT</small></div></div>
      <div className="cut-table"><div className="cut-row table-head"><span>PASS</span><span>PLANK SIZE</span><span>HEIGHT FROM BOTTOM</span><span>WIDTH</span></div>{result?.cuts.map(c=><div className="cut-row" key={c.pass}><span>{String(c.pass).padStart(2,"0")}</span><b>{c.name}</b><span>{((result.box.maxY-c.top)/scale).toFixed(0)} mm</span><span>{c.width.toFixed(0)} mm</span></div>)}</div>
      {result?.failed.length?<div className="warnings"><b>Not fitted</b>{result.failed.map((x,i)=><p key={i}>{x}</p>)}</div>:null}
