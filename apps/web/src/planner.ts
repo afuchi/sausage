@@ -13,11 +13,34 @@ function inPolygon(p:Point,poly:Point[]){let inside=false;for(let i=0,j=poly.len
 function orient(a:Point,b:Point,c:Point){const v=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);return Math.abs(v)<1e-8?0:v>0?1:-1;}
 function segmentsIntersect(a:Point,b:Point,c:Point,d:Point){const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);if(o1*o2<0&&o3*o4<0)return true;return(o1===0&&onSegment(c,a,b))||(o2===0&&onSegment(d,a,b))||(o3===0&&onSegment(a,c,d))||(o4===0&&onSegment(b,c,d));}
 export function polygonsOverlap(a:Point[],b:Point[]){if(!isValidPolygon(a)||!isValidPolygon(b))return false;if(a.some(p=>inPolygon(p,b))||b.some(p=>inPolygon(p,a)))return true;return a.some((p,i)=>b.some((q,j)=>segmentsIntersect(p,a[(i+1)%a.length],q,b[(j+1)%b.length])));}
+function segmentCrossingPoint(a:Point,b:Point,c:Point,d:Point):Point|null{
+ const rx=b.x-a.x,ry=b.y-a.y,sx=d.x-c.x,sy=d.y-c.y,den=rx*sy-ry*sx;
+ if(Math.abs(den)<1e-8)return null;
+ const t=((c.x-a.x)*sy-(c.y-a.y)*sx)/den,u=((c.x-a.x)*ry-(c.y-a.y)*rx)/den;
+ if(t<-1e-8||t>1+1e-8||u<-1e-8||u>1+1e-8)return null;
+ return{x:a.x+t*rx,y:a.y+t*ry};
+}
+function pointInAll(p:Point,polys:Point[][]){return polys.every(poly=>inPolygon(p,poly));}
+function polygonsTripleOverlap(a:Point[],b:Point[],c:Point[]){
+ const polys=[a,b,c];
+ for(let k=0;k<3;k++){
+  const p=polys[k],others=polys.filter((_,i)=>i!==k);
+  if(p.some(v=>pointInAll(v,others)))return true;
+ }
+ for(let k=0;k<3;k++)for(let m=k+1;m<3;m++){
+  const p=polys[k],q=polys[m],other=polys[3-k-m];
+  for(let i=0;i<p.length;i++)for(let j=0;j<q.length;j++){
+   const hit=segmentCrossingPoint(p[i],p[(i+1)%p.length],q[j],q[(j+1)%q.length]);
+   if(hit&&inPolygon(hit,other))return true;
+  }
+ }
+ return false;
+}
 export function buildCutPlan(log:Point[],defects:Point[][],pixelsPerMm:number,kerfMm:number,boards:BoardSpec[]):PlanResult|null{
  if(!isValidPolygon(log)||!Number.isFinite(pixelsPerMm)||pixelsPerMm<=0)return null;
  const box=polygonBounds(log);let bottom=box.maxY,pass=1;const cuts:Cut[]=[],failed:string[]=[];
  for(const board of boards){const t=Number(board.t),w=Number(board.w),q=Math.max(0,Math.floor(Number(board.q))),a=Math.max(0,Number(board.a));if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(a)||t<=0||w<=0||q===0)continue;let made=0;
-  while(made<q){const top=bottom-(t+a)*pixelsPerMm;if(top<box.minY){failed.push(board.name+": insufficient remaining height");break;}const widthMm=minimumUsableWidth(log,top,bottom)/pixelsPerMm;const slab=[{x:box.minX,y:top},{x:box.maxX,y:top},{x:box.maxX,y:bottom},{x:box.minX,y:bottom}];if(defects.some(d=>polygonsOverlap(slab,d))){failed.push(board.name+": defect intersects layer");break;}if(widthMm+1e-6<w){failed.push(board.name+": only "+(Number.isFinite(widthMm)?widthMm.toFixed(0):"0")+" mm usable width");break;}cuts.push({pass,name:board.name,top,bottom,width:widthMm,id:board.id});made++;pass++;bottom=top-Math.max(0,kerfMm)*pixelsPerMm;
+  while(made<q){const top=bottom-(t+a)*pixelsPerMm;if(top<box.minY){failed.push(board.name+": insufficient remaining height");break;}const widthMm=minimumUsableWidth(log,top,bottom)/pixelsPerMm;const slab=[{x:box.minX,y:top},{x:box.maxX,y:top},{x:box.maxX,y:bottom},{x:box.minX,y:bottom}];if(defects.some(d=>polygonsTripleOverlap(log,d,slab))){failed.push(board.name+": defect intersects layer");break;}if(widthMm+1e-6<w){failed.push(board.name+": only "+(Number.isFinite(widthMm)?widthMm.toFixed(0):"0")+" mm usable width");break;}cuts.push({pass,name:board.name,top,bottom,width:widthMm,id:board.id});made++;pass++;bottom=top-Math.max(0,kerfMm)*pixelsPerMm;
   }
  }
  return{cuts,failed,remaining:Math.max(0,(bottom-box.minY)/pixelsPerMm),box};
