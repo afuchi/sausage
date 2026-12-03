@@ -3,7 +3,7 @@ import type { TreeIndex } from "@exile/shared";
 
 interface View { x: number; y: number; scale: number }
 
-// Read-only passive tree. Edges are drawn straight (the export's arc data is ignored for now).
+// Interactive passive tree. Edges are drawn straight (the export's arc data is ignored for now).
 export default function TreeCanvas({ idx, allocated, focusSkill, onNodeClick }: { idx: TreeIndex; allocated: Set<number>; focusSkill?: number; onNodeClick?: (skill: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const view = useRef<View | null>(null);
