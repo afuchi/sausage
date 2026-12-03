@@ -1,7 +1,8 @@
 export type Point = { x: number; y: number };
 export type BoardSpec = { id: string; name: string; t: number; w: number; q: number; a: number };
 export type Cut = { pass: number; name: string; top: number; bottom: number; width: number; id: string };
-export type PlanResult = { cuts: Cut[]; failed: string[]; remaining: number; box: { minX: number; maxX: number; minY: number; maxY: number } };
+export type PlanAxis = "vertical" | "horizontal";
+export type PlanResult = { cuts: Cut[]; failed: string[]; remaining: number; axis: PlanAxis; box: { minX: number; maxX: number; minY: number; maxY: number } };
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export function polygonBounds(points: Point[]) { return { minX: Math.min(...points.map(p => p.x)), maxX: Math.max(...points.map(p => p.x)), minY: Math.min(...points.map(p => p.y)), maxY: Math.max(...points.map(p => p.y)) }; }
 export function isValidPolygon(points: Point[]) { if (points.length < 3 || points.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false; let area = 0; for (let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a.x*b.y-b.x*a.y;} if(Math.abs(area)<=1e-6)return false; for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){if(j===i+1||(i===0&&j===points.length-1))continue;if(segmentsIntersect(points[i],points[(i+1)%points.length],points[j],points[(j+1)%points.length]))return false;} return true; }
@@ -36,12 +37,15 @@ function polygonsTripleOverlap(a:Point[],b:Point[],c:Point[]){
  }
  return false;
 }
-export function buildCutPlan(log:Point[],defects:Point[][],pixelsPerMm:number,kerfMm:number,boards:BoardSpec[]):PlanResult|null{
+export function buildCutPlan(log:Point[],defects:Point[][],pixelsPerMm:number,kerfMm:number,boards:BoardSpec[],axis:PlanAxis="vertical"):PlanResult|null{
  if(!isValidPolygon(log)||!Number.isFinite(pixelsPerMm)||pixelsPerMm<=0)return null;
- const box=polygonBounds(log);let bottom=box.maxY,pass=1;const cuts:Cut[]=[],failed:string[]=[];
+ const box=polygonBounds(log);
+ const swap=(poly:Point[])=>poly.map(p=>axis==="horizontal"?{x:p.y,y:p.x}:p);
+ const workLog=swap(log),workDefects=defects.map(swap),workBox=polygonBounds(workLog);
+ let bottom=workBox.maxY,pass=1;const cuts:Cut[]=[],failed:string[]=[];
  for(const board of boards){const t=Number(board.t),w=Number(board.w),q=Math.max(0,Math.floor(Number(board.q))),a=Math.max(0,Number(board.a));if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(a)||t<=0||w<=0||q===0)continue;let made=0;
-  while(made<q){const top=bottom-(t+a)*pixelsPerMm;if(top<box.minY){failed.push(board.name+": insufficient remaining height");break;}const widthMm=minimumUsableWidth(log,top,bottom)/pixelsPerMm;const slab=[{x:box.minX,y:top},{x:box.maxX,y:top},{x:box.maxX,y:bottom},{x:box.minX,y:bottom}];if(defects.some(d=>polygonsTripleOverlap(log,d,slab))){failed.push(board.name+": defect intersects layer");break;}if(widthMm+1e-6<w){failed.push(board.name+": only "+(Number.isFinite(widthMm)?widthMm.toFixed(0):"0")+" mm usable width");break;}cuts.push({pass,name:board.name,top,bottom,width:widthMm,id:board.id});made++;pass++;bottom=top-Math.max(0,kerfMm)*pixelsPerMm;
+  while(made<q){const top=bottom-(t+a)*pixelsPerMm;if(top<workBox.minY){failed.push(board.name+": insufficient remaining height");break;}const widthMm=minimumUsableWidth(workLog,top,bottom)/pixelsPerMm;const slab=[{x:workBox.minX,y:top},{x:workBox.maxX,y:top},{x:workBox.maxX,y:bottom},{x:workBox.minX,y:bottom}];if(workDefects.some(d=>polygonsTripleOverlap(workLog,d,slab))){failed.push(board.name+": defect intersects layer");break;}if(widthMm+1e-6<w){failed.push(board.name+": only "+(Number.isFinite(widthMm)?widthMm.toFixed(0):"0")+" mm usable width");break;}cuts.push({pass,name:board.name,top,bottom,width:widthMm,id:board.id});made++;pass++;bottom=top-Math.max(0,kerfMm)*pixelsPerMm;
   }
  }
- return{cuts,failed,remaining:Math.max(0,(bottom-box.minY)/pixelsPerMm),box};
+ return{cuts,failed,remaining:Math.max(0,(bottom-workBox.minY)/pixelsPerMm),axis,box};
 }
