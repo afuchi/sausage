@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import TreeCanvas from "./TreeCanvas";
-import { type Build, type BuildSkill, type BuildInventorySlot, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
+import { type Build, type BuildSkill, type BuildInventorySlot, type TreeIndex, type TreeSummary, areTreeNodesConnected, buildToTreeCode, buildTreeIndex, decodePassiveTree, getClassStartNode, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
 
 interface Character { id: string; name: string; class: string; level: number; league?: string }
 interface SavedBuild { id: string; build: Build; updatedAt: string }
@@ -23,6 +23,7 @@ export default function App() {
   const [summary, setSummary] = useState<TreeSummary | null>(null);
   const [patch, setPatch] = useState<Pick<Build, "passives" | "ascendancy"> | null>(null);
   const [classId, setClassId] = useState<number | undefined>();
+  const [treeHistory, setTreeHistory] = useState<{ patch: Pick<Build, "passives" | "ascendancy">; summary: TreeSummary }[]>([]);
   const [outCode, setOutCode] = useState("");
   const [nodeSearch, setNodeSearch] = useState("");
   const [focusedSkill, setFocusedSkill] = useState<number | undefined>();
@@ -186,13 +187,64 @@ export default function App() {
     Object.assign(document.createElement("a"), { href: url, download: buildFileName(build) }).click();
     URL.revokeObjectURL(url);
   };
+  const applyTreeEdit = (nextPatch: Pick<Build, "passives" | "ascendancy">, nextSummary: TreeSummary) => {
+    if (patch && summary) setTreeHistory((history) => [...history, { patch, summary }]);
+    setPatch(nextPatch);
+    setSummary(nextSummary);
+    setBuild((current) => ({ ...current, ...nextPatch }));
+    setTreeMsg("");
+  };
+  const startTreePlan = (selectedClass: number) => {
+    if (!idx) return;
+    const start = getClassStartNode(idx, selectedClass);
+    if (!start?.id) { setTreeMsg("The loaded tree has no start node for this class."); return; }
+    const nextPatch: Pick<Build, "passives" | "ascendancy"> = { passives: [start.id], ascendancy: undefined };
+    const nextSummary: TreeSummary = { className: idx.data.classes[selectedClass]?.name, nodes: [start], unknownHashes: [] };
+    setClassId(selectedClass);
+    setTreeHistory([]);
+    setTreeCode("");
+    setPatch(nextPatch);
+    setSummary(nextSummary);
+    setBuild((current) => ({ ...current, ...nextPatch }));
+    setTreeMsg("Class start selected. Click connected nodes to allocate them.");
+  };
+  const handleTreeNodeClick = (skill: number) => {
+    if (!idx || !patch || !summary) { setTreeMsg("Choose a class or paste a tree code before allocating nodes."); return; }
+    const node = idx.byHash.get(skill);
+    if (!node?.id) return;
+    const allocatedIds = new Set(summary.nodes.map((entry) => entry.id).filter((id): id is string => !!id));
+    if (allocatedIds.has(node.id)) {
+      if (node.classStartIndex?.includes(classId ?? -1)) { setTreeMsg("The class starting node cannot be removed."); return; }
+      const neighbours = [...node.out, ...node.in].map((key) => idx.data.nodes[key]?.id).filter((id): id is string => !!id && allocatedIds.has(id));
+      if (neighbours.length !== 1) { setTreeMsg("Only outer nodes can be removed. Work inward from the edge of the allocation."); return; }
+      const nextSummary = { ...summary, nodes: summary.nodes.filter((entry) => entry.id !== node.id) };
+      const nextPatch = { ...patch, passives: (patch.passives ?? []).filter((entry) => (typeof entry === "string" ? entry : entry.id) !== node.id) };
+      applyTreeEdit(nextPatch, nextSummary);
+      return;
+    }
+    const connected = [...node.out, ...node.in].some((key) => { const neighbourId = idx.data.nodes[key]?.id; return !!neighbourId && allocatedIds.has(neighbourId); });
+    if (!connected) { setTreeMsg("That node is not connected to your allocated passives."); return; }
+    applyTreeEdit(
+      { ...patch, passives: [...(patch.passives ?? []), node.id] },
+      { ...summary, nodes: [...summary.nodes, node] },
+    );
+  };
+  const undoTreeEdit = () => {
+    const previous = treeHistory[treeHistory.length - 1];
+    if (!previous) return;
+    setTreeHistory((history) => history.slice(0, -1));
+    setPatch(previous.patch);
+    setSummary(previous.summary);
+    setBuild((current) => ({ ...current, ...previous.patch }));
+    setTreeMsg("Last passive tree change undone.");
+  };
   const onTree = (v: string) => {
-    setTreeCode(v); setSummary(null); setPatch(null);
+    setTreeCode(v); setSummary(null); setPatch(null); setTreeHistory([]);
     if (!v.trim()) return setTreeMsg("");
     try {
       if (!idx) { const t = decodePassiveTree(v); return setTreeMsg(`${t.nodes.length} nodes (load the tree data to see details)`); }
       const r = treeCodeToBuildPatch(v, idx);
-      setSummary(r.summary); setPatch(r.patch); setTreeMsg("");
+      setSummary(r.summary); setPatch(r.patch); setTreeHistory([]); setClassId(idx.data.classes.findIndex((c) => c.name === r.summary.className)); setTreeMsg("");
     } catch (e) { setTreeMsg((e as Error).message); }
   };
   const makeCode = () => {
@@ -361,7 +413,7 @@ export default function App() {
 
             <section className="tool-panel tree-panel">
               <div className="panel-heading"><div><div className="eyebrow">02 / PASSIVE TREE</div><h2>Tree inspector</h2></div><span className="panel-mark">POE2</span></div>
-              <p className="hint">Paste a PoE2 passive tree URL or code to inspect its allocations and stat totals.</p>
+              <p className="hint">Choose a class to start at its official starting node, or paste a tree code. Click connected nodes to allocate. Undo reverses your last change.</p>
               {treeLoad === "missing" && <p className="errors">Tree data not found. Run <code>npm run fetch-tree</code> and reload.</p>}
               {treeLoad === "loading" && <p className="hint">Loading tree data…</p>}
               <input value={treeCode} placeholder="Paste a passive tree URL or code…" onChange={(e) => onTree(e.target.value)} />
@@ -377,9 +429,10 @@ export default function App() {
                 {focusedNode && <div className="node-detail"><div><strong>{focusedNode.name}</strong><span>{focusedNode.isKeystone ? "Keystone" : focusedNode.isNotable ? "Notable passive" : focusedNode.isJewelSocket ? "Jewel socket" : "Passive node"}</span></div>
                   {(focusedNode.stats ?? []).length > 0 ? <ul>{focusedNode.stats!.map((stat, i) => <li key={`${i}-${stat}`}>{stat}</li>)}</ul> : <p className="hint">No stat description in the loaded tree data.</p>}
                   <small>Node ID: {focusedNode.id ?? "Unavailable"} · Hash: {focusedSkill}</small>
+                  {focusedNode.id && <button className="btn node-plan-action" onClick={() => handleTreeNodeClick(focusedSkill!)}>{allocated.has(focusedSkill!) ? "Remove outer node" : "Allocate node"}</button>}
                 </div>}
               </div>}
-              {idx && <TreeCanvas idx={idx} allocated={allocated} focusSkill={focusedSkill} />}
+              {idx && <TreeCanvas idx={idx} allocated={allocated} focusSkill={focusedSkill} onNodeClick={handleTreeNodeClick} />}
               {summary && totals && patch && (
                 <>
                   <p className="hint">{summary.className}{summary.ascendancyName ? ` · ${summary.ascendancyName}` : ""} · {summary.nodes.length} nodes{summary.unknownHashes.length > 0 && ` · ${summary.unknownHashes.length} not in loaded tree (version mismatch?)`}</p>
@@ -393,6 +446,8 @@ export default function App() {
                   <option value="">Class from ascendancy</option>
                   {idx.data.classes.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}
                 </select>
+                <button className="btn" disabled={classId === undefined} onClick={() => startTreePlan(classId!)}>Start class tree</button>
+                <button className="btn" disabled={!treeHistory.length} onClick={undoTreeEdit}>Undo ({treeHistory.length})</button>
                 <button className="btn" onClick={makeCode}>Build → tree code</button>
               </div>}
               {outCode && <textarea readOnly rows={4} value={outCode} onFocus={(e) => e.currentTarget.select()} />}
