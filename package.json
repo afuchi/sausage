@@ -1,16 +1,1 @@
-{
-  "name": "exile-companion",
-  "private": true,
-  "version": "0.1.0",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
-  "scripts": {
-    "dev:server": "npm run dev -w @exile/server",
-    "dev:web": "npm run dev -w @exile/web",
-    "test": "npm test -w @exile/shared",
-    "typecheck": "npm run typecheck -w @exile/shared && npm run typecheck -w @exile/server && npm run typecheck -w @exile/web",
-    "fetch-tree": "node scripts/fetch-tree.mjs"
-  }
-}
+{"name":"sawmill-planner","private":true,"version":"0.1.0","workspaces":["packages/*","apps/*"],"scripts":{"dev:web":"npm run dev -w @exile/web","build":"npm run build -w @exile/web","typecheck":"npm run typecheck -w @exile/web"}}
