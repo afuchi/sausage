@@ -447,7 +447,7 @@ export default function App() {
             </section>
 
             <section className="tool-panel tree-panel">
-              <div className="panel-heading"><div><div className="eyebrow">02 / PASSIVE TREE</div><h2>Tree inspector</h2></div><span className="panel-mark">POE2</span></div>
+              <div className="panel-heading"><div><div className="eyebrow">02 / PASSIVE TREE</div><h2>Passive tree planner</h2></div><span className="panel-mark">POE2</span></div>
               <p className="hint">Choose a class to start at its official starting node, or paste a tree code. Click connected nodes to allocate. Undo reverses your last change.</p>
               {treeLoad === "missing" && <p className="errors">Tree data not found. Run <code>npm run fetch-tree</code> and reload.</p>}
               {treeLoad === "loading" && <p className="hint">Loading tree data…</p>}
