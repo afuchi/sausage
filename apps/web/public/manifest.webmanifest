@@ -1,1 +1,1 @@
-{ "name": "Exile Companion", "short_name": "Companion", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#1d1a17", "theme_color": "#1d1a17" }
+{ "name": "Sawmill Planner", "short_name": "Sawmill", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#111613", "theme_color": "#172019" }
