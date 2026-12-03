@@ -1,12 +1,30 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { buildTreeIndex, buildToTreeCode, cleanStat, decodePassiveTree, summarizeStats, treeCodeToBuildPatch, type TreeData } from "../src/index";
+import { areTreeNodesConnected, buildTreeIndex, buildToTreeCode, cleanStat, decodePassiveTree, getClassStartNode, summarizeStats, treeCodeToBuildPatch, type TreeData } from "../src/index";
 
 const load = (p: string) => buildTreeIndex(JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")) as TreeData);
 const fixture = load("./fixture-tree.json");
 // Example share code from GGG's docs: a Monk with dexterity attribute picks.
 const CODE = "AAAABwoAAAXO9AAArTcAAjpP1-wAAjpPNGMAAjpPvEYAAA==";
+
+test("class starts and adjacency are resolved from official tree fields", () => {
+  const data: TreeData = {
+    classes: [{ name: "Marauder", ascendancies: [] }],
+    nodes: {
+      root: { id: null, out: ["100"], in: [] },
+      "100": { id: "marauder_start", skill: 100, classStartIndex: [0], out: ["101"], in: [] },
+      "101": { id: "strength_path", skill: 101, out: [], in: ["100"] },
+      "102": { id: "distant_node", skill: 102, out: [], in: [] },
+    },
+    edges: [], skillOverrides: {}, min_x: 0, min_y: 0, max_x: 1, max_y: 1,
+  };
+  const idx = buildTreeIndex(data);
+  const start = getClassStartNode(idx, 0)!;
+  assert.equal(start.id, "marauder_start");
+  assert.equal(areTreeNodesConnected(start, idx.byHash.get(101)!), true);
+  assert.equal(areTreeNodesConnected(start, idx.byHash.get(102)!), false);
+});
 
 test("share code -> build ids, with attribute choice noted", () => {
   const { patch, summary } = treeCodeToBuildPatch(CODE, fixture);
