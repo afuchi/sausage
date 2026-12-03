@@ -4,7 +4,7 @@ import { buildCutPlan, distance, type Point as P, type BoardSpec as Board } from
 export default function App(){
  const [url,setUrl]=useState(""),[size,setSize]=useState({w:0,h:0}),[mode,setMode]=useState("scale"),[cal,setCal]=useState<P[]>([]),[values,setValues]=useState(["100","500"]),[log,setLog]=useState<P[]>([]),[bad,setBad]=useState<P[][]>([]),[draft,setDraft]=useState<P[]>([]),[kerf,setKerf]=useState("3.2"),[boards,setBoards]=useState(initial),[msg,setMsg]=useState("Load a log-end photo with the ruler visible in the same plane."),[lines,setLines]=useState(true);
  const img=useRef<HTMLImageElement>(null),file=useRef<HTMLInputElement>(null);
- const scale=cal.length===2&&Number(values[0])!==Number(values[1])?dist(cal[0],cal[1])/Math.abs(Number(values[1])-Number(values[0])):0;
+ const scale=cal.length===2&&Number(values[0])!==Number(values[1])?distance(cal[0],cal[1])/Math.abs(Number(values[1])-Number(values[0])):0;
  const ready=scale>0&&log.length>=3;
  const result=useMemo(()=>ready?buildCutPlan(log,bad,scale,Math.max(0,Number(kerf)||0),boards):null,[ready,log,bad,scale,kerf,boards]);
  function load(f?:File){if(!f)return;setUrl(URL.createObjectURL(f));setCal([]);setLog([]);setBad([]);setDraft([]);setMode("scale");setMsg("Photo loaded. Tap two known ruler marks.");}
