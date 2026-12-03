@@ -64,7 +64,7 @@ Known limits:
 
 ## Roadmap
 
-1. Click-to-allocate in the viewer (needs verified pathing from class start), undo, and point counter.
+1. Improve planner feedback with point budgets, path validation for passive removals, and attribute/weapon-set choices.
 2. Richer passive-tree presentation with node tooltips, arc edges, and sprites from the export's `assets/`.
 3. Searchable gem and item metadata using a community dataset, after verifying its licence and update process.
 4. Account-backed storage for builds and Codex records, with a proper database and user ownership.
