@@ -10,7 +10,7 @@ Mobile-first photo-to-cut-list calculator. Photograph a log end with a ruler, ca
 5. Enter plank sizes, quantities, priority order, kerf and allowance.
 6. Review cut lines and per-pass estimates.
 7. Print a workshop cut sheet or export the cut list as CSV.
-8. Export the complete job as JSON, including the source photo, calibration, traced regions and cut settings. Import that file later to continue the job.
+8. Export the complete job as JSON, including the source photo, calibration, traced regions and cut settings. Import that file later to continue the job.\n\nPlank rows and kerf are remembered locally on the device. Use **Restore defaults** to reset them.
 
 ## Run locally
 ```bash
