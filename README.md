@@ -1,16 +1,60 @@
-# React + Vite
+# Exile Companion
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A mobile-friendly companion for Path of Exile 2: plan builds away from your PC, export them to the game, and (once GGG approves an app) see your characters.
 
-Currently, two official plugins are available:
+> This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Layout
 
-## React Compiler
+| Path | What it is |
+|---|---|
+| `packages/shared` | `.build` types + validator, PoE2 tree code (v7) codec, tree-code ⇄ `.build` mapping, stat totals, tests |
+| `apps/server` | Express API: OAuth 2.1 + PKCE login, token refresh, GGG API client, mock mode |
+| `apps/web` | React + Vite PWA: build editor, pan/zoom tree viewer, stat totals, character list |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run it
 
-## Expanding the ESLint configuration
+```bash
+npm install
+npm run fetch-tree    # downloads GGG's official PoE2 passive tree export (5 MB, gitignored)
+cp apps/server/.env.example apps/server/.env   # MOCK_POE=1 by default
+npm run dev:server    # http://localhost:8787
+npm run dev:web       # http://localhost:5173
+npm test              # shared package tests
+npm run typecheck
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## What GGG's API allows (checked against the official docs, Dec 2026)
+
+- Read-only snapshots. No guild admin, chat, store, or private-league writes. Those remain a pitch to GGG.
+- **New application registrations are currently closed.** Until that changes, run with `MOCK_POE=1`.
+- Confidential clients need an **HTTPS redirect URI on a domain you own** (no localhost/IPs), so use a tunnel for dev.
+- Every request needs `User-Agent: OAuth {clientId}/{version} (contact: {email})`.
+- Obey `X-Rate-Limit-*` / `Retry-After`. Too many 4xx responses gets the app restricted.
+- Never put client secrets in code or in the browser. Refresh tokens stay server-side.
+- Don't reverse-engineer endpoints outside the docs (Terms of Use 7i).
+- Show the "not affiliated" notice (it's in the footer).
+
+Docs: https://www.pathofexile.com/developer/docs
+
+## The game bridge
+
+The Build Planner loads `*.build` JSON files (docs, File Formats, Build Planner). Players can upload them at pathofexile2.com/my-account/builds or drop them in the game's `BuildPlanner` folder. That is the official way to get plans from a phone into the game, on any platform. The format is marked experimental; re-check it each patch.
+
+## Passive tree data
+
+Source: GGG's official export, https://github.com/grindinggear/poe2-skilltree-export (`data.json`). Each node has a numeric `skill` hash (used in tree share codes) and a string `id` (used in `.build` files), which is what makes the conversion possible. Re-run `npm run fetch-tree` after every patch, since hashes can change between versions.
+
+Known limits:
+- The share code's ascendancy byte is undocumented, so the ascendancy is inferred from the allocated nodes. Codes generated from a build file write `0` there.
+- The viewer draws straight edges and plain dots (no sprites or arcs yet).
+- `.build` has no field for attribute choice, so "Allocate as Dexterity" is added as hover text.
+
+## Roadmap
+
+1. Click-to-allocate in the viewer (needs pathing from class start), undo, point counter.
+2. Node search, tooltips, and arc edges / sprites from the export's `assets/`.
+3. Gems and gear slots in the build editor (`skills`, `inventory_slots`). Gem ids need the community RePoE data; check its licence.
+4. Postgres for users, saved builds, and tokens (replace the in-memory maps in `apps/server/src/index.ts`).
+5. Shareable guides, follows, and Web Push notifications.
+6. Character snapshot cards / wallpapers from `/character/poe2` data.

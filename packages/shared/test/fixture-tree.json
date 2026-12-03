@@ -1,0 +1,377 @@
+{
+ "classes": [
+  {
+   "name": "Marauder",
+   "ascendancies": []
+  },
+  {
+   "name": "Witch",
+   "ascendancies": [
+    {
+     "id": "Witch1",
+     "name": "Infernalist"
+    },
+    {
+     "id": "Witch2",
+     "name": "Blood Mage"
+    },
+    {
+     "id": "Witch3",
+     "name": "Lich"
+    },
+    {
+     "id": "Witch3b",
+     "name": "Abyssal Lich"
+    }
+   ]
+  },
+  {
+   "name": "Ranger",
+   "ascendancies": [
+    {
+     "id": "Ranger1",
+     "name": "Deadeye"
+    },
+    {
+     "id": "Ranger2",
+     "name": null
+    },
+    {
+     "id": "Ranger3",
+     "name": "Pathfinder"
+    }
+   ]
+  },
+  {
+   "name": "Duelist",
+   "ascendancies": []
+  },
+  {
+   "name": "Shadow",
+   "ascendancies": []
+  },
+  {
+   "name": "Templar",
+   "ascendancies": []
+  },
+  {
+   "name": "Warrior",
+   "ascendancies": [
+    {
+     "id": "Warrior1",
+     "name": "Titan"
+    },
+    {
+     "id": "Warrior2",
+     "name": "Warbringer"
+    },
+    {
+     "id": "Warrior3",
+     "name": "Smith of Kitava"
+    }
+   ]
+  },
+  {
+   "name": "Sorceress",
+   "ascendancies": [
+    {
+     "id": "Sorceress1",
+     "name": "Stormweaver"
+    },
+    {
+     "id": "Sorceress2",
+     "name": "Chronomancer"
+    },
+    {
+     "id": "Sorceress3",
+     "name": "Disciple of Varashta"
+    }
+   ]
+  },
+  {
+   "name": "Huntress",
+   "ascendancies": [
+    {
+     "id": "Huntress1",
+     "name": "Amazon"
+    },
+    {
+     "id": "Huntress2",
+     "name": "Spirit Walker"
+    },
+    {
+     "id": "Huntress3",
+     "name": "Ritualist"
+    }
+   ]
+  },
+  {
+   "name": "Mercenary",
+   "ascendancies": [
+    {
+     "id": "Mercenary1",
+     "name": "Tactician"
+    },
+    {
+     "id": "Mercenary2",
+     "name": "Witchhunter"
+    },
+    {
+     "id": "Mercenary3",
+     "name": "Gemling Legionnaire"
+    }
+   ]
+  },
+  {
+   "name": "Monk",
+   "ascendancies": [
+    {
+     "id": "Monk1",
+     "name": "Martial Artist"
+    },
+    {
+     "id": "Monk2",
+     "name": "Invoker"
+    },
+    {
+     "id": "Monk3",
+     "name": "Acolyte of Chayula"
+    }
+   ]
+  },
+  {
+   "name": "Druid",
+   "ascendancies": [
+    {
+     "id": "Druid1",
+     "name": "Oracle"
+    },
+    {
+     "id": "Druid2",
+     "name": "Shaman"
+    },
+    {
+     "id": "Druid3",
+     "name": null
+    }
+   ]
+  }
+ ],
+ "nodes": {
+  "59372": {
+   "id": "AscendancyWarrior1Notable4",
+   "skill": 59372,
+   "name": "Crushing Impacts",
+   "icon": "Art/2DArt/SkillIcons/passives/Titan/TitanYourHitsCrushEnemies.png",
+   "isNotable": true,
+   "ascendancyId": "Warrior1",
+   "stats": [
+    "25% more Damage against [HeavyStun|Heavy Stunned] Enemies",
+    "Your [Hit|Hits] are [CrushingBlow|Crushing Blows]"
+   ],
+   "group": 79,
+   "orbit": 0,
+   "orbitIndex": 0,
+   "x": -17718,
+   "y": 4045.96,
+   "out": [],
+   "in": []
+  },
+  "48631": {
+   "id": "attributes65",
+   "skill": 48631,
+   "name": "Attribute",
+   "icon": "Art/2DArt/SkillIcons/passives/plusattribute.png",
+   "isGenericAttribute": true,
+   "stats": [
+    "+5 to any [Attributes|Attribute]"
+   ],
+   "group": 501,
+   "orbit": 0,
+   "orbitIndex": 0,
+   "x": -4289.92,
+   "y": 0.535,
+   "out": [],
+   "in": []
+  },
+  "35426": {
+   "id": "strength89",
+   "skill": 35426,
+   "name": "Attribute",
+   "icon": "Art/2DArt/SkillIcons/passives/plusattribute.png",
+   "isGenericAttribute": true,
+   "stats": [
+    "+5 to any [Attributes|Attribute]"
+   ],
+   "group": 626,
+   "orbit": 6,
+   "orbitIndex": 54,
+   "x": -3688.6,
+   "y": 0.53499,
+   "out": [],
+   "in": []
+  },
+  "5710": {
+   "id": "marauder_brute_notable1",
+   "skill": 5710,
+   "name": "Brutal",
+   "icon": "Art/2DArt/SkillIcons/passives/strongarm.png",
+   "isNotable": true,
+   "grantedStrength": 10,
+   "stats": [
+    "10% increased [Stun] Buildup",
+    "16% increased [Melee] Damage",
+    "+10 to [Strength]"
+   ],
+   "group": 666,
+   "orbit": 4,
+   "orbitIndex": 51,
+   "x": -2864.47,
+   "y": 1160.02,
+   "out": [],
+   "in": []
+  },
+  "3936": {
+   "id": "melee17",
+   "skill": 3936,
+   "name": "Melee Damage",
+   "icon": "Art/2DArt/SkillIcons/passives/MeleeAoENode.png",
+   "stats": [
+    "10% increased [Melee] Damage"
+   ],
+   "group": 723,
+   "orbit": 0,
+   "orbitIndex": 0,
+   "x": -1525.89,
+   "y": 733.415,
+   "out": [],
+   "in": []
+  },
+  "44343": {
+   "id": "dexterity1",
+   "skill": 44343,
+   "name": "Attribute",
+   "icon": "Art/2DArt/SkillIcons/passives/plusattribute.png",
+   "isGenericAttribute": true,
+   "stats": [
+    "+5 to any [Attributes|Attribute]"
+   ],
+   "group": 962,
+   "orbit": 4,
+   "orbitIndex": 35,
+   "x": 2001.39,
+   "y": -492.002,
+   "out": [],
+   "in": []
+  },
+  "55276": {
+   "id": "dexterity2",
+   "skill": 55276,
+   "name": "Attribute",
+   "icon": "Art/2DArt/SkillIcons/passives/plusattribute.png",
+   "isGenericAttribute": true,
+   "stats": [
+    "+5 to any [Attributes|Attribute]"
+   ],
+   "group": 962,
+   "orbit": 5,
+   "orbitIndex": 24,
+   "x": 2527.83,
+   "y": -649.645,
+   "out": [],
+   "in": []
+  },
+  "52980": {
+   "id": "evasion_and_energy_shield1",
+   "skill": 52980,
+   "name": "Evasion and Energy Shield",
+   "icon": "Art/2DArt/SkillIcons/passives/EvasionandEnergyShieldNode.png",
+   "stats": [
+    "+8 to [Evasion] Rating",
+    "+5 to maximum [EnergyShield|Energy Shield]"
+   ],
+   "group": 962,
+   "orbit": 4,
+   "orbitIndex": 48,
+   "x": 1536.23,
+   "y": -734.145,
+   "out": [],
+   "in": []
+  },
+  "48198": {
+   "id": "shadow_monk_notable2",
+   "skill": 48198,
+   "name": "Step Like Mist",
+   "icon": "Art/2DArt/SkillIcons/passives/MineManaReservationNotable.png",
+   "isNotable": true,
+   "grantedDexterity": 5,
+   "grantedIntelligence": 5,
+   "stats": [
+    "4% increased Movement Speed",
+    "15% increased Mana Regeneration Rate",
+    "+5 to [Dexterity|Dexterity] and [Intelligence|Intelligence]"
+   ],
+   "group": 962,
+   "orbit": 4,
+   "orbitIndex": 12,
+   "x": 2381.48,
+   "y": -1222.15,
+   "out": [],
+   "in": []
+  },
+  "13411": {
+   "id": "dexterity3",
+   "skill": 13411,
+   "name": "Attribute",
+   "icon": "Art/2DArt/SkillIcons/passives/plusattribute.png",
+   "isGenericAttribute": true,
+   "stats": [
+    "+5 to any [Attributes|Attribute]"
+   ],
+   "group": 1076,
+   "orbit": 5,
+   "orbitIndex": 42,
+   "x": 3040.51,
+   "y": -609.166,
+   "out": [],
+   "in": []
+  }
+ },
+ "edges": [],
+ "skillOverrides": {
+  "26297": {
+   "id": "generic_attribute_strength",
+   "skill": 26297,
+   "name": "Strength",
+   "icon": "Art/2DArt/SkillIcons/passives/plusstrength.png",
+   "grantedStrength": 5,
+   "stats": [
+    "+5 to [Strength]"
+   ]
+  },
+  "14927": {
+   "id": "generic_attribute_dexterity",
+   "skill": 14927,
+   "name": "Dexterity",
+   "icon": "Art/2DArt/SkillIcons/passives/plusdexterity.png",
+   "grantedDexterity": 5,
+   "stats": [
+    "+5 to [Dexterity]"
+   ]
+  },
+  "57022": {
+   "id": "generic_attribute_intelligence_",
+   "skill": 57022,
+   "name": "Intelligence",
+   "icon": "Art/2DArt/SkillIcons/passives/plusintelligence.png",
+   "grantedIntelligence": 5,
+   "stats": [
+    "+5 to [Intelligence]"
+   ]
+  }
+ },
+ "min_x": 0,
+ "min_y": 0,
+ "max_x": 0,
+ "max_y": 0
+}

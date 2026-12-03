@@ -1,28 +1,16 @@
 {
-  "name": "sausage-db-web",
+  "name": "exile-companion",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "lucide-react": "^0.577.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.39.4",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.0",
-    "eslint": "^9.39.4",
-    "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.5.2",
-    "globals": "^17.4.0",
-    "vite": "^8.0.0"
+    "dev:server": "npm run dev -w @exile/server",
+    "dev:web": "npm run dev -w @exile/web",
+    "test": "npm test -w @exile/shared",
+    "typecheck": "npm run typecheck -w @exile/shared && npm run typecheck -w @exile/server && npm run typecheck -w @exile/web",
+    "fetch-tree": "node scripts/fetch-tree.mjs"
   }
 }
