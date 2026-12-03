@@ -1,6 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import { buildCutPlan, distance, isValidPolygon, type Point as P, type BoardSpec as Board } from "./planner";
 
+const initial: Board[] = [
+ { id: "a", name: "50 × 150", t: 50, w: 150, q: 4, a: 3 },
+ { id: "b", name: "25 × 100", t: 25, w: 100, q: 6, a: 3 },
+];
+
 export default function App(){
  const [url,setUrl]=useState(""),[size,setSize]=useState({w:0,h:0}),[mode,setMode]=useState("scale"),[cal,setCal]=useState<P[]>([]),[values,setValues]=useState(["100","500"]),[log,setLog]=useState<P[]>([]),[bad,setBad]=useState<P[][]>([]),[draft,setDraft]=useState<P[]>([]),[kerf,setKerf]=useState("3.2"),[boards,setBoards]=useState(initial),[msg,setMsg]=useState("Load a log-end photo with the ruler visible in the same plane."),[lines,setLines]=useState(true);
  const img=useRef<HTMLImageElement>(null),file=useRef<HTMLInputElement>(null);
