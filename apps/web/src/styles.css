@@ -118,9 +118,27 @@ textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 label.btn.file { display: inline-block; margin: 0; cursor: pointer; }
 .errors { color: var(--red); padding-left: 18px; margin: 10px 0 0; font-size: 11px; }
-.tree { display: block; width: 100%; height: 28rem; margin-top: 13px; border: 1px solid var(--line); border-radius: 2px; touch-action: none; cursor: grab; --line: #514638; }
+.tree { display: block; width: 100%; height: 28rem; margin-top: 13px; border: 1px solid var(--line); border-radius: 2px; touch-action: none; cursor: grab; --line: #514638; --accent: var(--gold-bright); --bg: #12110f; }
 .tree:active { cursor: grabbing; }
 .tree-panel input { margin-top: 14px; }
+
+.node-finder { margin-top: 16px; padding: 13px; border: 1px solid var(--line-soft); background: #151310; }
+.node-finder > label { margin: 0; color: var(--gold); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; }
+.node-finder > input { margin-top: 7px; }
+.node-search-results { max-height: 220px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--line-soft); }
+.node-search-results .hint { padding: 0 10px 10px; }
+.node-result { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.node-result:last-child { border-bottom: 0; }
+.node-result:hover { background: var(--surface-raised); }
+.node-result strong { font-size: 11px; font-weight: 550; }
+.node-result span { flex-shrink: 0; color: var(--dim); font-size: 9px; }
+.node-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.node-detail > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.node-detail strong { color: var(--gold-bright); font: 500 15px Georgia,serif; }
+.node-detail span, .node-detail small { color: var(--dim); font-size: 9px; }
+.node-detail ul { margin: 8px 0; padding-left: 17px; color: var(--muted); font-size: 10px; }
+.node-detail small { display: block; overflow-wrap: anywhere; }
+
 .stats { list-style: none; padding: 0; margin: 12px 0 0; max-height: 16rem; overflow-y: auto; font-size: 11px; }
 .stats li { padding: 5px 0; border-top: 1px solid var(--line-soft); }
 select { padding: 9px 10px; background: #12110f; color: var(--ink); border: 1px solid var(--line); border-radius: 2px; font-size: 11px; }
