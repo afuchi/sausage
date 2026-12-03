@@ -44,7 +44,21 @@ export function buildCutPlan(log:Point[],defects:Point[][],pixelsPerMm:number,ke
  const workLog=swap(log),workDefects=defects.map(swap),workBox=polygonBounds(workLog);
  let bottom=workBox.maxY,pass=1;const cuts:Cut[]=[],failed:string[]=[];
  for(const board of boards){const t=Number(board.t),w=Number(board.w),q=Math.max(0,Math.floor(Number(board.q))),a=Math.max(0,Number(board.a));if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(a)||t<=0||w<=0||q===0)continue;let made=0;
-  while(made<q){const top=bottom-(t+a)*pixelsPerMm;if(top<workBox.minY){failed.push(board.name+": insufficient remaining height");break;}const widthMm=minimumUsableWidth(workLog,top,bottom)/pixelsPerMm;const slab=[{x:workBox.minX,y:top},{x:workBox.maxX,y:top},{x:workBox.maxX,y:bottom},{x:workBox.minX,y:bottom}];if(workDefects.some(d=>polygonsTripleOverlap(workLog,d,slab))){failed.push(board.name+": defect intersects layer");break;}if(widthMm+1e-6<w){failed.push(board.name+": only "+(Number.isFinite(widthMm)?widthMm.toFixed(0):"0")+" mm usable width");break;}cuts.push({pass,name:board.name,top,bottom,width:widthMm,id:board.id});made++;pass++;bottom=top-Math.max(0,kerfMm)*pixelsPerMm;
+  while(made<q){
+   const layerHeight=(t+a)*pixelsPerMm,step=Math.max(0.25,pixelsPerMm),minimumBottom=workBox.minY+layerHeight;
+   let candidateBottom=bottom,chosen:{top:number;bottom:number;width:number}|null=null,maxWidth=0,sawDefect=false;
+   while(candidateBottom-layerHeight>=workBox.minY-1e-7){
+    const top=candidateBottom-layerHeight,widthMm=minimumUsableWidth(workLog,top,candidateBottom)/pixelsPerMm;
+    if(Number.isFinite(widthMm))maxWidth=Math.max(maxWidth,widthMm);
+    if(widthMm+1e-6>=w){
+     const slab=[{x:workBox.minX,y:top},{x:workBox.maxX,y:top},{x:workBox.maxX,y:candidateBottom},{x:workBox.minX,y:candidateBottom}];
+     if(workDefects.some(d=>polygonsTripleOverlap(workLog,d,slab)))sawDefect=true;
+     else{chosen={top,bottom:candidateBottom,width:widthMm};break;}
+    }
+    candidateBottom-=step;
+   }
+   if(!chosen){failed.push(board.name+(sawDefect?": usable layer intersects a marked defect":maxWidth>0?": maximum usable width "+maxWidth.toFixed(0)+" mm":": insufficient remaining height"));break;}
+   cuts.push({pass,name:board.name,top:chosen.top,bottom:chosen.bottom,width:chosen.width,id:board.id});made++;pass++;bottom=chosen.top-Math.max(0,kerfMm)*pixelsPerMm;
   }
  }
  return{cuts,failed,remaining:Math.max(0,(bottom-workBox.minY)/pixelsPerMm),axis,box};
