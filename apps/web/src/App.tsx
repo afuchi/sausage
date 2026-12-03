@@ -7,6 +7,7 @@ interface SavedBuild { id: string; build: Build; updatedAt: string }
 type CodexKind = "Creature" | "Location" | "Lore" | "Item";
 interface CodexEntry { id: string; title: string; kind: CodexKind; area: string; notes: string; updatedAt: string }
 type View = "home" | "workshop" | "codex";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const passiveIds = (b: Build) => (b.passives ?? []).map((p) => (typeof p === "string" ? p : p.id));
 
 export default function App() {
@@ -59,7 +60,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetch("/tree/data.json").then((r) => { if (!r.ok) throw 0; return r.json(); })
+    fetch(`${import.meta.env.BASE_URL}tree/data.json`).then((r) => { if (!r.ok) throw 0; return r.json(); })
       .then((d) => { setIdx(buildTreeIndex(d)); setTreeLoad("ready"); }).catch(() => setTreeLoad("missing"));
   }, []);
   const allocated = useMemo(() => new Set((summary?.nodes ?? []).map((n) => n.skill!).filter((h) => h !== undefined)), [summary]);
@@ -83,10 +84,11 @@ export default function App() {
   }, [codexEntries, codexKind, codexSearch]);
 
   useEffect(() => {
-    fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((p) => {
+    if (!API_BASE_URL) return;
+    fetch(`${API_BASE_URL}/api/me`).then((r) => (r.ok ? r.json() : null)).then((p) => {
       if (!p) return;
       setMe(p.name);
-      fetch("/api/characters").then((r) => r.json()).then((d) => setChars(d.characters ?? []));
+      fetch(`${API_BASE_URL}/api/characters`).then((r) => r.json()).then((d) => setChars(d.characters ?? []));
     }).catch(() => {});
   }, []);
 
@@ -212,8 +214,8 @@ export default function App() {
           <button className={view === "codex" ? "nav-item active" : "nav-item"} onClick={() => setView("codex")}>Codex</button>
         </nav>
         <div className="account-area">
-          {me ? <><span className="account-name">{me}</span><button className="text-button" onClick={() => fetch("/auth/logout", { method: "POST" }).then(() => location.reload())}>Sign out</button></>
-            : <a className="connect-button" href="/auth/login">Connect account <span aria-hidden="true">↗</span></a>}
+          {me ? <><span className="account-name">{me}</span><button className="text-button" onClick={() => fetch(`${API_BASE_URL}/auth/logout`, { method: "POST" }).then(() => location.reload())}>Sign out</button></>
+            : API_BASE_URL ? <a className="connect-button" href={`${API_BASE_URL}/auth/login`}>Connect account <span aria-hidden="true">↗</span></a> : <span className="account-offline">LOCAL MODE</span>}
         </div>
       </header>
 
@@ -398,7 +400,7 @@ export default function App() {
           </div>
           <section className="character-panel">
             <div className="panel-heading"><div><div className="eyebrow">03 / ACCOUNT</div><h2>Characters</h2></div></div>
-            {!me ? <p className="hint">Connect your account to list your PoE2 characters.</p>
+            {!me ? <p className="hint">{API_BASE_URL ? "Connect your account to list your PoE2 characters." : "Account character sync is unavailable in static-only mode."}</p>
               : chars.length === 0 ? <p className="hint">No characters returned.</p>
               : <ul className="chars">{chars.map((c) => <li key={c.id}><b>{c.name}</b> level {c.level} {c.class}{c.league ? ` · ${c.league}` : ""}</li>)}</ul>}
           </section>
