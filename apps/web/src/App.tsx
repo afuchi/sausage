@@ -244,7 +244,7 @@ export default function App() {
     try {
       if (!idx) { const t = decodePassiveTree(v); return setTreeMsg(`${t.nodes.length} nodes (load the tree data to see details)`); }
       const r = treeCodeToBuildPatch(v, idx);
-      setSummary(r.summary); setPatch(r.patch); setTreeHistory([]); setClassId(idx.data.classes.findIndex((c) => c.name === r.summary.className)); setTreeMsg("");
+      setSummary(r.summary); setPatch(r.patch); setTreeHistory([]); const foundClass = idx.data.classes.findIndex((c) => c.name === r.summary.className); setClassId(foundClass >= 0 ? foundClass : undefined); setTreeMsg("");
     } catch (e) { setTreeMsg((e as Error).message); }
   };
   const makeCode = () => {
