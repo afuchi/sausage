@@ -16,6 +16,7 @@ export interface TreeNodeData {
   isKeystone?: boolean;
   isJewelSocket?: boolean;
   isMastery?: boolean;
+  classStartIndex?: number[];
   grantedStrength?: number;
   grantedDexterity?: number;
   grantedIntelligence?: number;
@@ -45,6 +46,18 @@ export function buildTreeIndex(data: TreeData): TreeIndex {
     if (n.id) byId.set(n.id, n);
   }
   return { data, byHash, byId };
+}
+
+/** The official export marks each class's starting passive with classStartIndex. */
+export function getClassStartNode(idx: TreeIndex, classIndex: number): TreeNodeData | undefined {
+  return [...idx.byHash.values()].find((node) => node.classStartIndex?.includes(classIndex));
+}
+
+/** Adjacency from the export's directed in/out lists, treated as an undirected path. */
+export function areTreeNodesConnected(a: TreeNodeData, b: TreeNodeData): boolean {
+  if (a.skill === undefined || b.skill === undefined) return false;
+  const aKey = String(a.skill), bKey = String(b.skill);
+  return a.out.includes(bKey) || a.in.includes(bKey) || b.out.includes(aKey) || b.in.includes(aKey);
 }
 
 export interface TreeSummary {
