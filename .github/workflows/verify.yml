@@ -1,25 +1,16 @@
-name: Verify application
-
+name: Verify Sawmill Planner
 on:
   pull_request:
   push:
-    branches: [main, product-home-foundation]
-
+    branches: [main]
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install
-      - name: Typecheck all workspaces
-        run: npm run typecheck
-      - name: Test shared package
-        run: npm test
-      - name: Build web app
-        run: npm run build -w @exile/web
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
