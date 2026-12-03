@@ -145,6 +145,28 @@ export default function App() {
     persistCodex(codexEntries.filter((entry) => entry.id !== id));
     if (editingCodexId === id) { setEditingCodexId(null); setCodexDraft({ title: "", kind: "Creature", area: "", notes: "" }); }
   };
+  const exportCodex = () => {
+    const blob = new Blob([JSON.stringify({ version: 1, entries: codexEntries }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    Object.assign(document.createElement("a"), { href: url, download: "exile-companion-codex.json" }).click();
+    URL.revokeObjectURL(url);
+    setCodexMessage("Codex backup exported.");
+  };
+  const importCodex = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const rawEntries = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && "entries" in parsed ? (parsed as { entries: unknown }).entries : null;
+      if (!Array.isArray(rawEntries)) throw new Error("This file is not an Exile Companion Codex backup.");
+      const kinds: CodexKind[] = ["Creature", "Location", "Lore", "Item"];
+      const valid = rawEntries.filter((entry): entry is CodexEntry => !!entry && typeof entry.id === "string" && typeof entry.title === "string" && kinds.includes(entry.kind) && typeof entry.area === "string" && typeof entry.notes === "string" && typeof entry.updatedAt === "string");
+      if (valid.length === 0 && rawEntries.length > 0) throw new Error("No valid Codex records were found in this file.");
+      const merged = new Map(codexEntries.map((entry) => [entry.id, entry]));
+      for (const entry of valid) merged.set(entry.id, entry);
+      persistCodex([...merged.values()]);
+      setCodexMessage(`Imported ${valid.length} record${valid.length === 1 ? "" : "s"}.`);
+    } catch (error) { setCodexMessage(error instanceof Error ? error.message : "Could not read this Codex file."); }
+  };
   const onImport = async (f: File | undefined) => {
     if (!f) return;
     const r = parseBuild(await f.text());
@@ -247,7 +269,7 @@ export default function App() {
             <span className="section-note">THE ROAD AHEAD</span>
           </div>
           <section className="feature-grid">
-            <article className="feature-card"><span className="feature-number">01</span><div><h3>The Codex</h3><p>Bestiary, lore, item knowledge, and discoveries worth keeping.</p></div><span className="feature-status">PLANNED</span></article>
+            <article className="feature-card"><span className="feature-number">01</span><div><h3>The Codex</h3><p>Bestiary, lore, item knowledge, and discoveries worth keeping.</p></div><button className="feature-status feature-open" onClick={() => setView("codex")}>OPEN CODEX →</button></article>
             <article className="feature-card"><span className="feature-number">02</span><div><h3>Guild Hall</h3><p>Your people, shared plans, recruitment, and guild activity.</p></div><span className="feature-status">PLANNED</span></article>
             <article className="feature-card"><span className="feature-number">03</span><div><h3>Community</h3><p>Guides, creators, discussions, and the ideas that shape a build.</p></div><span className="feature-status">PLANNED</span></article>
             <article className="feature-card"><span className="feature-number">04</span><div><h3>Collection</h3><p>Character showcases, cosmetics, and things you want to keep an eye on.</p></div><span className="feature-status">PLANNED</span></article>
@@ -268,7 +290,7 @@ export default function App() {
               {codexMessage && <p className="save-message" role="status">{codexMessage}</p>}
             </section>
             <section className="codex-index">
-              <div className="panel-heading"><div><div className="eyebrow">YOUR COLLECTION</div><h2>Field index</h2></div><span className="panel-mark">{codexEntries.length} RECORDS</span></div>
+              <div className="panel-heading codex-index-heading"><div><div className="eyebrow">YOUR COLLECTION</div><h2>Field index</h2></div><div className="codex-tools"><span className="panel-mark">{codexEntries.length} RECORDS</span><button className="btn" onClick={exportCodex} disabled={!codexEntries.length}>Export</button><label className="btn file">Import<input type="file" accept=".json,application/json" hidden onChange={(e) => { importCodex(e.target.files?.[0]); e.currentTarget.value = ""; }} /></label></div></div>
               <input aria-label="Search Codex" value={codexSearch} onChange={(e) => setCodexSearch(e.target.value)} placeholder="Search names, areas and notes…" />
               <div className="codex-filters"><button className={codexKind === "All" ? "filter-chip active" : "filter-chip"} onClick={() => setCodexKind("All")}>All</button>{(["Creature", "Location", "Lore", "Item"] as CodexKind[]).map((kind) => <button key={kind} className={codexKind === kind ? "filter-chip active" : "filter-chip"} onClick={() => setCodexKind(kind)}>{kind}</button>)}</div>
               {filteredCodex.length ? <div className="codex-entry-list">{filteredCodex.map((entry) => <article className="codex-entry" key={entry.id}>
