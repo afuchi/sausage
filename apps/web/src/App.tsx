@@ -1,23 +1,12 @@
 import { useMemo, useRef, useState } from "react";
-
-type P = {x:number;y:number};
-type Board = {id:string;name:string;t:number;w:number;q:number;a:number};
-const initial:Board[]=[{id:"a",name:"50 × 150",t:50,w:150,q:4,a:3},{id:"b",name:"25 × 100",t:25,w:100,q:6,a:3}];
-const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.y-b.y);
-const bounds=(p:P[])=>({minX:Math.min(...p.map(x=>x.x)),maxX:Math.max(...p.map(x=>x.x)),minY:Math.min(...p.map(x=>x.y)),maxY:Math.max(...p.map(x=>x.y))});
-function xsAt(poly:P[],y:number){const xs:number[]=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y))xs.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y));}return xs.sort((a,b)=>a-b);}
-function widthAt(poly:P[],y:number){const xs=xsAt(poly,y);let w=0;for(let i=0;i+1<xs.length;i+=2)w=Math.max(w,xs[i+1]-xs[i]);return w;}
-function inside(p:P,poly:P[]){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))yes=!yes;}return yes;}
-function overlap(a:P[],b:P[]){if(a.some(p=>inside(p,b))||b.some(p=>inside(p,a)))return true;const cross=(p:P,q:P,r:P)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);return a.some((p,i)=>b.some((q,j)=>cross(p,a[(i+1)%a.length],q)*cross(p,a[(i+1)%a.length],b[(j+1)%b.length])<=0&&cross(q,b[(j+1)%b.length],p)*cross(q,b[(j+1)%b.length],a[(i+1)%a.length])<=0));}
-type Cut={pass:number;name:string;top:number;bottom:number;width:number;id:string};
-function plan(log:P[],bad:P[][],scale:number,kerf:number,boards:Board[]){const box=bounds(log);let bottom=box.maxY,pass=1;const cuts:Cut[]=[],failed:string[]=[];for(const b of boards){let n=0;while(n<b.q){const top=bottom-(b.t+b.a)*scale;if(top<box.minY)break;let min=Infinity,ok=true;for(let i=0;i<=12;i++){const y=top+(bottom-top)*i/12;if(xsAt(log,y).length<2){ok=false;break;}min=Math.min(min,widthAt(log,y));}const slab=[{x:box.minX,y:top},{x:box.maxX,y:top},{x:box.maxX,y:bottom},{x:box.minX,y:bottom}];const hit=bad.some(d=>overlap(slab,d));const w=min/scale;if(ok&&!hit&&w>=b.w){cuts.push({pass,name:b.name,top,bottom,width:w,id:b.id});n++;pass++;bottom=top-kerf*scale;}else{failed.push(b.name+": "+(hit?"defect intersects layer":!ok?"outside boundary":"only "+(isFinite(w)?w.toFixed(0):"0")+" mm wide"));break;}}}return {cuts,failed,remaining:Math.max(0,(bottom-box.minY)/scale),box};}
+import { buildCutPlan, distance, type Point as P, type BoardSpec as Board } from "./planner";
 
 export default function App(){
  const [url,setUrl]=useState(""),[size,setSize]=useState({w:0,h:0}),[mode,setMode]=useState("scale"),[cal,setCal]=useState<P[]>([]),[values,setValues]=useState(["100","500"]),[log,setLog]=useState<P[]>([]),[bad,setBad]=useState<P[][]>([]),[draft,setDraft]=useState<P[]>([]),[kerf,setKerf]=useState("3.2"),[boards,setBoards]=useState(initial),[msg,setMsg]=useState("Load a log-end photo with the ruler visible in the same plane."),[lines,setLines]=useState(true);
  const img=useRef<HTMLImageElement>(null),file=useRef<HTMLInputElement>(null);
  const scale=cal.length===2&&Number(values[0])!==Number(values[1])?dist(cal[0],cal[1])/Math.abs(Number(values[1])-Number(values[0])):0;
  const ready=scale>0&&log.length>=3;
- const result=useMemo(()=>ready?plan(log,bad,scale,Math.max(0,Number(kerf)||0),boards):null,[ready,log,bad,scale,kerf,boards]);
+ const result=useMemo(()=>ready?buildCutPlan(log,bad,scale,Math.max(0,Number(kerf)||0),boards):null,[ready,log,bad,scale,kerf,boards]);
  function load(f?:File){if(!f)return;setUrl(URL.createObjectURL(f));setCal([]);setLog([]);setBad([]);setDraft([]);setMode("scale");setMsg("Photo loaded. Tap two known ruler marks.");}
  function point(e:React.PointerEvent<HTMLDivElement>):P|null{const el=img.current;if(!el||!size.w)return null;const r=e.currentTarget.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*size.w,y:(e.clientY-r.top)/r.height*size.h};}
  function tap(e:React.PointerEvent<HTMLDivElement>){const p=point(e);if(!p)return;if(mode==="scale"){setCal(v=>v.length>=2?[p]:[...v,p]);setMsg(cal.length?"Both marks selected. Enter their millimetre values.":"First mark selected. Tap the second mark.");}else if(mode==="log"){setLog(v=>[...v,p]);}else if(mode==="defect"){setDraft(v=>[...v,p]);}}
