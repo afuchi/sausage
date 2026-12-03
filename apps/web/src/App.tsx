@@ -12,7 +12,8 @@ export default function App(){
  const [url,setUrl]=useState(""),[photoData,setPhotoData]=useState(""),[jobName,setJobName]=useState("Untitled log"),[notes,setNotes]=useState(""),[size,setSize]=useState({w:0,h:0}),[mode,setMode]=useState("scale"),[cal,setCal]=useState<P[]>([]),[values,setValues]=useState(["100","500"]),[log,setLog]=useState<P[]>([]),[bad,setBad]=useState<P[][]>([]),[draft,setDraft]=useState<P[]>([]),[kerf,setKerf]=useState(loadSavedKerf),[boards,setBoards]=useState<Board[]>(loadSavedBoards),[msg,setMsg]=useState("Load a log-end photo with the ruler visible in the same plane."),[lines,setLines]=useState(true);
  const img=useRef<HTMLImageElement>(null),file=useRef<HTMLInputElement>(null),projectFile=useRef<HTMLInputElement>(null);
  useEffect(()=>{try{localStorage.setItem("sawmill-planner:boards",JSON.stringify(boards));}catch{}},[boards]);
- useEffect(()=>{try{localStorage.setItem("sawmill-planner:kerf",kerf);}catch{}},[kerf]);\n const scale=cal.length===2&&Number(values[0])!==Number(values[1])?distance(cal[0],cal[1])/Math.abs(Number(values[1])-Number(values[0])):0;
+ useEffect(()=>{try{localStorage.setItem("sawmill-planner:kerf",kerf);}catch{}},[kerf]);
+ const scale=cal.length===2&&Number(values[0])!==Number(values[1])?distance(cal[0],cal[1])/Math.abs(Number(values[1])-Number(values[0])):0;
  const ready=scale>0&&isValidPolygon(log);
  const result=useMemo(()=>ready?buildCutPlan(log,bad,scale,Math.max(0,Number(kerf)||0),boards):null,[ready,log,bad,scale,kerf,boards]);
  function load(f?:File){if(!f)return;setUrl(URL.createObjectURL(f));const reader=new FileReader();reader.onload=()=>setPhotoData(String(reader.result||""));reader.readAsDataURL(f);setCal([]);setLog([]);setBad([]);setDraft([]);setMode("scale");setMsg("Photo loaded. Tap two known ruler marks.");}
