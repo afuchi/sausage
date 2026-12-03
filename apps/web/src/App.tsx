@@ -214,7 +214,8 @@ export default function App() {
     if (!node?.id) return;
     const allocatedIds = new Set(summary.nodes.map((entry) => entry.id).filter((id): id is string => !!id));
     if (allocatedIds.has(node.id)) {
-      if (node.classStartIndex?.includes(classId ?? -1)) { setTreeMsg("The class starting node cannot be removed."); return; }
+      const activeClass = idx.data.classes.findIndex((entry) => entry.name === summary.className);
+      if (node.classStartIndex?.includes(activeClass)) { setTreeMsg("The class starting node cannot be removed."); return; }
       const neighbours = summary.nodes.filter((entry) => areTreeNodesConnected(node, entry));
       if (neighbours.length !== 1) { setTreeMsg("Only outer nodes can be removed. Work inward from the edge of the allocation."); return; }
       const nextSummary = { ...summary, nodes: summary.nodes.filter((entry) => entry.id !== node.id) };
@@ -247,6 +248,18 @@ export default function App() {
       setSummary(r.summary); setPatch(r.patch); setTreeHistory([]); const foundClass = idx.data.classes.findIndex((c) => c.name === r.summary.className); setClassId(foundClass >= 0 ? foundClass : undefined); setTreeMsg("");
     } catch (e) { setTreeMsg((e as Error).message); }
   };
+  useEffect(() => {
+    if (!idx || !treeCode.trim()) return;
+    try {
+      const result = treeCodeToBuildPatch(treeCode, idx);
+      setSummary(result.summary);
+      setPatch(result.patch);
+      setTreeHistory([]);
+      const foundClass = idx.data.classes.findIndex((entry) => entry.name === result.summary.className);
+      setClassId(foundClass >= 0 ? foundClass : undefined);
+      setTreeMsg("");
+    } catch (error) { setTreeMsg((error as Error).message); }
+  }, [idx]);
   const makeCode = () => {
     if (!idx) return;
     const r = buildToTreeCode(build, idx, classId);
@@ -443,7 +456,7 @@ export default function App() {
               )}
               {idx && <div className="row">
                 <select aria-label="Class" value={classId ?? ""} onChange={(e) => setClassId(e.target.value === "" ? undefined : Number(e.target.value))}>
-                  <option value="">Class from ascendancy</option>
+                  <option value="">Choose class</option>
                   {idx.data.classes.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}
                 </select>
                 <button className="btn" disabled={classId === undefined} onClick={() => startTreePlan(classId!)}>Start class tree</button>
