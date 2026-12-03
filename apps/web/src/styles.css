@@ -180,6 +180,7 @@ label.btn.file { display: inline-block; margin: 0; cursor: pointer; }
 .node-detail span, .node-detail small { color: var(--dim); font-size: 9px; }
 .node-detail ul { margin: 8px 0; padding-left: 17px; color: var(--muted); font-size: 10px; }
 .node-detail small { display: block; overflow-wrap: anywhere; }
+.node-plan-action { margin-top: 10px; }
 
 .stats { list-style: none; padding: 0; margin: 12px 0 0; max-height: 16rem; overflow-y: auto; font-size: 11px; }
 .stats li { padding: 5px 0; border-top: 1px solid var(--line-soft); }
