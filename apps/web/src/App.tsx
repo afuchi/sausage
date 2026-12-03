@@ -222,8 +222,10 @@ export default function App() {
     const nextPatch: Pick<Build, "passives" | "ascendancy"> = { passives: [start.id], ascendancy: undefined };
     const nextSummary: TreeSummary = { className: idx.data.classes[selectedClass]?.name, nodes: [start], unknownHashes: [] };
     setClassId(selectedClass);
+    setActiveSavedId(null);
     setTreeHistory([]);
     setTreeCode("");
+    setOutCode("");
     setPatch(nextPatch);
     setSummary(nextSummary);
     setBuild((current) => ({ ...current, ...nextPatch }));
