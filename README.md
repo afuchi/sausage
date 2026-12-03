@@ -10,7 +10,7 @@ A mobile-friendly companion for Path of Exile 2: plan builds away from your PC, 
 |---|---|
 | `packages/shared` | `.build` types + validator, PoE2 tree code (v7) codec, tree-code ⇄ `.build` mapping, stat totals, tests |
 | `apps/server` | Express API: OAuth 2.1 + PKCE login, token refresh, GGG API client, mock mode |
-| `apps/web` | React + Vite PWA: build editor, pan/zoom tree viewer, stat totals, character list |
+| `apps/web` | React + Vite PWA: overview, local saved builds, personal Codex, build editor with skills, support gems and equipment slots, passive-tree node finder and viewer, stat totals, character list |
 
 ## Run it
 
@@ -41,6 +41,10 @@ Docs: https://www.pathofexile.com/developer/docs
 
 The Build Planner loads `*.build` JSON files (docs, File Formats, Build Planner). Players can upload them at pathofexile2.com/my-account/builds or drop them in the game's `BuildPlanner` folder. That is the official way to get plans from a phone into the game, on any platform. The format is marked experimental; re-check it each patch.
 
+## Local workspace data
+
+Saved builds and Codex records are currently stored in the browser that created them. Codex records can be exported to and imported from a JSON backup. This is intentionally local-first for now; records do not sync across browsers or devices.
+
 ## Passive tree data
 
 Source: GGG's official export, https://github.com/grindinggear/poe2-skilltree-export (`data.json`). Each node has a numeric `skill` hash (used in tree share codes) and a string `id` (used in `.build` files), which is what makes the conversion possible. Re-run `npm run fetch-tree` after every patch, since hashes can change between versions.
@@ -52,9 +56,9 @@ Known limits:
 
 ## Roadmap
 
-1. Click-to-allocate in the viewer (needs pathing from class start), undo, point counter.
-2. Node search, tooltips, and arc edges / sprites from the export's `assets/`.
-3. Gems and gear slots in the build editor (`skills`, `inventory_slots`). Gem ids need the community RePoE data; check its licence.
-4. Postgres for users, saved builds, and tokens (replace the in-memory maps in `apps/server/src/index.ts`).
+1. Click-to-allocate in the viewer (needs verified pathing from class start), undo, and point counter.
+2. Richer passive-tree presentation with node tooltips, arc edges, and sprites from the export's `assets/`.
+3. Searchable gem and item metadata using a community dataset, after verifying its licence and update process.
+4. Account-backed storage for builds and Codex records, with a proper database and user ownership.
 5. Shareable guides, follows, and Web Push notifications.
 6. Character snapshot cards / wallpapers from `/character/poe2` data.

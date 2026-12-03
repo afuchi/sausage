@@ -4,7 +4,7 @@ import type { TreeIndex } from "@exile/shared";
 interface View { x: number; y: number; scale: number }
 
 // Read-only passive tree. Edges are drawn straight (the export's arc data is ignored for now).
-export default function TreeCanvas({ idx, allocated }: { idx: TreeIndex; allocated: Set<number> }) {
+export default function TreeCanvas({ idx, allocated, focusSkill }: { idx: TreeIndex; allocated: Set<number>; focusSkill?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const view = useRef<View | null>(null);
   const draw = useRef<() => void>(() => {});
@@ -38,6 +38,11 @@ export default function TreeCanvas({ idx, allocated }: { idx: TreeIndex; allocat
       const r = (n.isKeystone ? 9 : n.isNotable || n.isJewelSocket ? 6 : 3.2) * Math.max(0.5, Math.min(v.scale * 4, 2));
       ctx.fillStyle = on ? hot : dim;
       ctx.beginPath(); ctx.arc(sx(n.x), sy(n.y!), on ? r * 1.2 : r, 0, 7); ctx.fill();
+    }
+    const focused = focusSkill === undefined ? undefined : idx.byHash.get(focusSkill);
+    if (focused?.x !== undefined && focused.y !== undefined) {
+      ctx.strokeStyle = hot; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.arc(sx(focused.x), sy(focused.y), 15, 0, Math.PI * 2); ctx.stroke();
     }
   };
 
@@ -81,7 +86,18 @@ export default function TreeCanvas({ idx, allocated }: { idx: TreeIndex; allocat
     return () => { ro.disconnect(); c.removeEventListener("pointerdown", down); c.removeEventListener("pointermove", move); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up); c.removeEventListener("wheel", wheel); };
   }, [idx]);
 
-  useEffect(() => { draw.current(); }, [allocated]);
+  useEffect(() => { draw.current(); }, [allocated, focusSkill]);
+
+  useEffect(() => {
+    if (focusSkill === undefined) return;
+    const node = idx.byHash.get(focusSkill), c = ref.current, v = view.current;
+    if (!node || node.x === undefined || node.y === undefined || !c || !v) return;
+    const scale = Math.min(Math.max(v.scale * 2.4, 0.12), 0.7);
+    v.scale = scale;
+    v.x = c.clientWidth / 2 - node.x * scale;
+    v.y = c.clientHeight / 2 - node.y * scale;
+    draw.current();
+  }, [idx, focusSkill]);
 
   return <canvas ref={ref} className="tree" role="img" aria-label="Passive tree. Drag to pan, scroll or pinch to zoom." />;
 }
