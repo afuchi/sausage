@@ -3,6 +3,7 @@ import TreeCanvas from "./TreeCanvas";
 import { type Build, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
 
 interface Character { id: string; name: string; class: string; level: number; league?: string }
+interface SavedBuild { id: string; build: Build; updatedAt: string }
 type View = "home" | "workshop";
 const passiveIds = (b: Build) => (b.passives ?? []).map((p) => (typeof p === "string" ? p : p.id));
 
@@ -20,6 +21,21 @@ export default function App() {
   const [patch, setPatch] = useState<Pick<Build, "passives" | "ascendancy"> | null>(null);
   const [classId, setClassId] = useState<number | undefined>();
   const [outCode, setOutCode] = useState("");
+  const [savedBuilds, setSavedBuilds] = useState<SavedBuild[]>([]);
+  const [activeSavedId, setActiveSavedId] = useState<string | null>(null);
+  const [saveMessage, setSaveMessage] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("exile-companion-builds-v1");
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      setSavedBuilds(parsed.filter((entry): entry is SavedBuild =>
+        !!entry && typeof entry.id === "string" && typeof entry.updatedAt === "string" && validateBuild(entry.build).length === 0
+      ));
+    } catch { /* Ignore damaged or unavailable local storage. */ }
+  }, []);
 
   useEffect(() => {
     fetch("/tree/data.json").then((r) => { if (!r.ok) throw 0; return r.json(); })
@@ -39,11 +55,40 @@ export default function App() {
   const errors = validateBuild(build);
   const set = <K extends keyof Build>(k: K, v: Build[K]) => setBuild((b) => ({ ...b, [k]: v }));
 
+  const persistSavedBuilds = (next: SavedBuild[]) => {
+    setSavedBuilds(next);
+    try {
+      localStorage.setItem("exile-companion-builds-v1", JSON.stringify(next));
+      setSaveMessage("Saved in this browser.");
+    } catch {
+      setSaveMessage("Could not save. Browser storage may be full or disabled.");
+    }
+  };
+  const saveBuild = (asNew = false) => {
+    const id = !asNew && activeSavedId ? activeSavedId : `build-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry: SavedBuild = { id, build: structuredClone(build), updatedAt: new Date().toISOString() };
+    const next = savedBuilds.some((saved) => saved.id === id)
+      ? savedBuilds.map((saved) => saved.id === id ? entry : saved)
+      : [entry, ...savedBuilds];
+    setActiveSavedId(id);
+    persistSavedBuilds(next);
+  };
+  const openSavedBuild = (entry: SavedBuild) => {
+    setBuild(structuredClone(entry.build));
+    setActiveSavedId(entry.id);
+    setImportErrors([]);
+    setSaveMessage(`Opened ${entry.build.name}.`);
+    setView("workshop");
+  };
+  const removeSavedBuild = (id: string) => {
+    persistSavedBuilds(savedBuilds.filter((entry) => entry.id !== id));
+    if (activeSavedId === id) setActiveSavedId(null);
+  };
   const onImport = async (f: File | undefined) => {
     if (!f) return;
     const r = parseBuild(await f.text());
     setImportErrors(r.errors);
-    if (r.build) setBuild(r.build);
+    if (r.build) { setBuild(r.build); setActiveSavedId(null); setSaveMessage("Imported build. Save it to keep a local copy."); }
   };
   const onExport = () => {
     const url = URL.createObjectURL(new Blob([serializeBuild(build)], { type: "application/json" }));
@@ -124,6 +169,18 @@ export default function App() {
           </section>
 
           <div className="section-heading next-heading">
+            <div><div className="eyebrow">YOUR WORKSPACE</div><h2>Saved builds</h2></div>
+            <span className="section-note">STORED ON THIS DEVICE</span>
+          </div>
+          <section className="saved-builds-panel">
+            {savedBuilds.length === 0 ? <div className="saved-empty"><p>No saved builds yet.</p><span>Build plans are kept in this browser. Save one from the workshop and it will be waiting here next time.</span><button className="inline-link" onClick={() => setView("workshop")}>Create your first build →</button></div>
+              : <div className="saved-build-list">{savedBuilds.map((entry) => <article className="saved-build-row" key={entry.id}>
+                <div className="saved-build-info"><strong>{entry.build.name}</strong><span>{entry.build.ascendancy || "Unassigned class"} · {passiveIds(entry.build).length} passives · Updated {new Date(entry.updatedAt).toLocaleDateString()}</span></div>
+                <div className="saved-build-actions"><button className="inline-link" onClick={() => openSavedBuild(entry)}>Open →</button><button className="remove-build" aria-label={`Delete ${entry.build.name}`} onClick={() => removeSavedBuild(entry.id)}>Delete</button></div>
+              </article>)}</div>}
+          </section>
+
+          <div className="section-heading next-heading">
             <div><div className="eyebrow">BEYOND THE BUILD</div><h2>A wider world, one step at a time</h2></div>
             <span className="section-note">THE ROAD AHEAD</span>
           </div>
@@ -151,7 +208,10 @@ export default function App() {
               <div className="row">
                 <label className="btn file">Import .build<input type="file" accept=".build,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} /></label>
                 <button className="btn primary" disabled={errors.length > 0} onClick={onExport}>Download .build</button>
+                <button className="btn" disabled={errors.length > 0} onClick={() => saveBuild(false)}>{activeSavedId ? "Update saved build" : "Save build"}</button>
+                {activeSavedId && <button className="btn" disabled={errors.length > 0} onClick={() => saveBuild(true)}>Save a copy</button>}
               </div>
+              {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
               {importErrors.length > 0 && <ul className="errors">{importErrors.map((e) => <li key={e}>{e}</li>)}</ul>}
             </section>
 
