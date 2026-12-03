@@ -10,7 +10,7 @@ A mobile-friendly companion for Path of Exile 2: plan builds away from your PC, 
 |---|---|
 | `packages/shared` | `.build` types + validator, PoE2 tree code (v7) codec, tree-code ⇄ `.build` mapping, stat totals, tests |
 | `apps/server` | Express API: OAuth 2.1 + PKCE login, token refresh, GGG API client, mock mode |
-| `apps/web` | React + Vite PWA: overview, local saved builds, personal Codex, build editor, passive-tree node finder and viewer, stat totals, character list |
+| `apps/web` | React + Vite PWA: overview, local saved builds, personal Codex, build editor with skills, support gems and equipment slots, passive-tree node finder and viewer, stat totals, character list |
 
 ## Run it
 
@@ -58,7 +58,7 @@ Known limits:
 
 1. Click-to-allocate in the viewer (needs verified pathing from class start), undo, and point counter.
 2. Richer passive-tree presentation with node tooltips, arc edges, and sprites from the export's `assets/`.
-3. Gems and gear slots in the build editor (`skills`, `inventory_slots`). Gem ids need the community RePoE data; check its licence.
+3. Searchable gem and item metadata using a community dataset, after verifying its licence and update process.
 4. Account-backed storage for builds and Codex records, with a proper database and user ownership.
 5. Shareable guides, follows, and Web Push notifications.
 6. Character snapshot cards / wallpapers from `/character/poe2` data.
