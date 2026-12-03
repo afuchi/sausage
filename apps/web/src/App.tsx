@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import TreeCanvas from "./TreeCanvas";
-import { type Build, type BuildSkill, type BuildInventorySlot, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
+import { type Build, type BuildSkill, type TreeIndex, type TreeSummary, buildToTreeCode, buildTreeIndex, decodePassiveTree, emptyBuild, parseBuild, serializeBuild, summarizeStats, treeCodeToBuildPatch, validateBuild, buildFileName } from "@exile/shared";
 
 interface Character { id: string; name: string; class: string; level: number; league?: string }
 interface SavedBuild { id: string; build: Build; updatedAt: string }
