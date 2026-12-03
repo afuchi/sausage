@@ -1,1 +1,1 @@
-{"name":"sawmill-planner","private":true,"version":"0.1.0","workspaces":["packages/*","apps/*"],"scripts":{"dev:web":"npm run dev -w @exile/web","build":"npm run build -w @exile/web","typecheck":"npm run typecheck -w @exile/web"}}
+{"name":"sawmill-planner","private":true,"version":"1.0.0","workspaces":["apps/web"],"scripts":{"dev":"npm run dev -w sawmill-planner-web","dev:web":"npm run dev -w sawmill-planner-web","build":"npm run build -w sawmill-planner-web","typecheck":"npm run typecheck -w sawmill-planner-web"}}
